@@ -168,5 +168,10 @@ test("select GitHub release granularity and exclude version-only packages", () =
     const result = planTags(readProject(root), true);
     expect(result.releases).toHaveLength(count);
     expect(result.tags).not.toContain("d@1.0.0");
+    if (strategy === "project" || strategy === "group") {
+      const tag = result.releases[0]!.tag;
+      git(root, "push", "origin", "HEAD~1:refs/tags/" + tag);
+      expect(() => planTags(readProject(root), true)).toThrow("points to another commit");
+    }
   }
 });

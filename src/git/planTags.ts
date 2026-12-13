@@ -47,6 +47,10 @@ export function planTags(project: Project, withReleases: boolean) {
     const tag =
       "deltra/" + key + "/" + createHash("sha256").update(body).digest("hex").slice(0, 12);
     git(root, "check-ref-format", "refs/tags/" + tag);
+    if (remote.has(tag) && remote.get(tag) !== sha)
+      throw new Error(
+        "Release tag " + tag + " points to another commit. Check origin before publishing.",
+      );
     if (!remote.has(tag)) tags.add(tag);
     releases.push({
       tag,
