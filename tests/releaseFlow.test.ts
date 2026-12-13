@@ -107,7 +107,10 @@ test("release PR through merge, npm upload, Git tags and GitHub recovery on loop
     write(".deltra/b.md", "---\ndeltra-local-flow: minor\n---\nFeature.");
     push();
     expect((await cli("release-pr")).url).toBe("local");
+    expect(body).toContain("## Releases");
+    expect(body).toContain("## Changelog");
     expect(body).toContain("1.1.0");
+    expect(body).toContain("- Feature.");
     open = false;
     expect((await cli("release-pr")).url).toBe("local");
     expect(pulls).toBe(2);

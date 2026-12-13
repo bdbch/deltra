@@ -29,6 +29,7 @@ export function versionFiles(
     throw new Error("Configuration changed during planning.");
   const releases = new Map(plan.releases.map((r) => [r.name, r]));
   const edits = new Map(plan.edits.map((e) => [e.name, e.updates]));
+  const changelogs = new Map<string, string>();
   function changelog(path: string, heading: string, body: string) {
     if (typeof body !== "string" || !body.trim()) throw new Error("Expected Markdown for " + path);
     files.set(path, insertEntry(files.read(path)?.toString() ?? "", heading, body));
@@ -43,14 +44,13 @@ export function versionFiles(
     const manifest: typeof pkg.data = JSON.parse(pkg.source);
     if (release) {
       manifest.version = release.newVersion;
-      if (!snapshot && (pkg.dir !== "." || !project.monorepo))
-        changelog(
-          posix.join(pkg.dir, "CHANGELOG.md"),
-          release.newVersion,
-          formatter.formatPackage
-            ? formatter.formatPackage(structuredClone({ ...context, release }))
-            : formatPackage(release),
-        );
+      if (!snapshot && (pkg.dir !== "." || !project.monorepo)) {
+        const body = formatter.formatPackage
+          ? formatter.formatPackage(structuredClone({ ...context, release }))
+          : formatPackage(release);
+        changelog(posix.join(pkg.dir, "CHANGELOG.md"), release.newVersion, body);
+        changelogs.set(pkg.name, body);
+      }
     }
     let changed = !!release;
     for (const u of updates ?? []) {
@@ -83,7 +83,7 @@ export function versionFiles(
     );
   const lock = project.lock && (releases.size || edits.size) ? project.lock : undefined;
   if (lock && !dryRun) updateLock(project, files);
-  if (snapshot) return { files, lock };
+  if (snapshot) return { files, lock, changelogs };
   const receipt = ".deltra/released.json";
   if (files.read(receipt)?.toString() !== receiptSource)
     throw new Error("Release history changed during planning.");
@@ -95,5 +95,5 @@ export function versionFiles(
       throw new Error("Deltrafile changed: " + path);
     files.set(path, null);
   }
-  return { files, lock };
+  return { files, lock, changelogs };
 }

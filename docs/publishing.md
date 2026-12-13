@@ -36,7 +36,7 @@ deltra release-pr --dry-run
 deltra release-pr
 ```
 
-Deltra creates or updates `deltra/release` without checking it out. Use `--base` and `--branch` for other names. Keep the release branch dedicated to Deltra. Merge the PR and publish from the resulting commit.
+Deltra creates or updates `deltra/release` without checking it out. Use `--base` and `--branch` for other names. Keep the release branch dedicated to Deltra. Merge the PR and publish from the resulting commit. To customize the PR body, implement `formatReleasePr` in a [custom formatter](changelogs.md) and pass `--allow-formatter`.
 
 ## Git tags and GitHub Releases
 
