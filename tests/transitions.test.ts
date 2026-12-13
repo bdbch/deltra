@@ -24,3 +24,12 @@ test.each([
   write("deltra.yaml", {});
   expect(prepare(root).plan.releases.map((r) => r.newVersion)).toEqual(["2.0.0", expected]);
 });
+test("reject stable releases that would pin an unchanged prerelease", () => {
+  const { root, write } = alpha("workspace:^");
+  write(".deltra/web.md", "---\nweb: patch\n---\nFix.");
+  for (const cmd of ["check", "status", "version", "release-pr"]) {
+    const result = cli(root, cmd, ...(cmd === "release-pr" ? ["--dry-run"] : []));
+    expect(result.stderr).toContain("web would publish a prerelease dependency on core");
+    expect(result.status).toBe(1);
+  }
+});

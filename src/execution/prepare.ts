@@ -1,3 +1,4 @@
+import { publishDependencies } from "../ecosystems/javascript/publishDependencies.js";
 import { readConfig } from "../config/readConfig.js";
 import { planningPackages } from "../ecosystems/javascript/planningPackages.js";
 import { readFileSync, lstatSync } from "node:fs";
@@ -27,11 +28,15 @@ export function prepare(root: string) {
       "Invalid .deltra/state.json. Restore the state from the last successful version commit.",
     );
   }
+  const result = plan(planningPackages(project.packages), intents, state);
+  const packages = new Map(project.packages.map((p) => [p.name, p]));
+  const versions = new Map(result.releases.map((r) => [r.name, r.newVersion]));
+  for (const name of versions.keys()) publishDependencies(packages.get(name)!, packages, versions);
   return {
     project,
     intents,
     stateSource,
     configSource,
-    plan: plan(planningPackages(project.packages), intents, state),
+    plan: result,
   };
 }

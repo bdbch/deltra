@@ -1,3 +1,4 @@
+import { publishDependencies } from "../ecosystems/javascript/publishDependencies.js";
 import { gt, prerelease, satisfies, valid, validRange } from "semver";
 import type { Project } from "../ecosystems/javascript/readProject.js";
 import type { Registry } from "./registry.js";
@@ -21,6 +22,7 @@ export async function publish(
         .map(async (p) => records.set(p.name, await registry.inspect(p))),
     );
   }
+  const byName = new Map(project.packages.map((p) => [p.name, p]));
   const tasks = packages.map((pkg) => {
     const { name, version } = pkg;
     const info = records.get(name)!;
@@ -48,29 +50,18 @@ export async function publish(
       : "publish";
     const needs = new Set<string>();
     if (!exists) {
-      for (const section of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
-        for (const [dep, spec] of Object.entries(pkg.data[section] ?? {})) {
-          const local = project.packages.find((p) => p.name === dep);
-          if (!local || dep === name) continue;
-          if (!local.publishable)
-            throw new Error(name + " depends on private or excluded package " + dep);
-          const range = spec.replace(/^workspace:/, "");
-          const shorthand = spec.startsWith("workspace:") && ["*", "~", "^"].includes(range);
-          if (spec.startsWith("workspace:") && project.tool === "npm")
+      for (const { dep, spec, local, target } of publishDependencies(pkg, byName)) {
+        if (spec.startsWith("workspace:") && project.tool === "npm")
+          throw new Error(
+            "npm cannot publish workspace: ranges. Use a supported workspace manager.",
+          );
+        const published = records.get(dep)!.versions;
+        if (!published.some((v) => satisfies(v, target))) {
+          if (!satisfies(local.version, target))
             throw new Error(
-              "npm cannot publish workspace: ranges. Use a supported workspace manager.",
+              name + " needs " + dep + " " + spec + " but no matching version is available.",
             );
-          if (shorthand && !pre && prerelease(local.version))
-            throw new Error(name + " would publish a prerelease dependency on " + dep);
-          const target = shorthand ? local.version : range;
-          const published = records.get(dep)!.versions;
-          if (!published.some((v) => satisfies(v, target))) {
-            if (!satisfies(local.version, target))
-              throw new Error(
-                name + " needs " + dep + " " + spec + " but no matching version is available.",
-              );
-            needs.add(dep);
-          }
+          needs.add(dep);
         }
       }
     }
