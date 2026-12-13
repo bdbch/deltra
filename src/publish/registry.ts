@@ -51,7 +51,8 @@ export function nativeRegistry(project: Project): Registry {
   return {
     async inspect(pkg) {
       const scope = pkg.name.startsWith("@") ? pkg.name.split("/")[0] : undefined;
-      const scoped = scope ? await config(scope + ":registry") : "";
+      const scoped =
+        scope && !pkg.data.publishConfig?.registry ? await config(scope + ":registry") : "";
       const registry = pkg.data.publishConfig?.registry || scoped || (await config("registry"));
       if (!URL.canParse(registry)) throw new Error("Invalid registry for " + pkg.name);
       const url = new URL(registry);
