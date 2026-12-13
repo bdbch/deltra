@@ -10,6 +10,7 @@
     "deltra": "./dist/cli.js"
   },
   "files": [
+    "docs",
     "dist/cli.js",
     "dist/formatter.js",
     "dist/formatter.d.ts"
@@ -33,8 +34,8 @@
     "test:distribution": "bun tests/distribution.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src tests",
-    "format": "oxfmt --write src tests package.json tsconfig.json README.md .github",
-    "format:check": "oxfmt --check src tests package.json tsconfig.json README.md .github"
+    "format": "oxfmt --write src tests package.json tsconfig.json README.md docs .github action.yml",
+    "format:check": "oxfmt --check src tests package.json tsconfig.json README.md docs .github action.yml"
   },
   "devDependencies": {
     "@changesets/assemble-release-plan": "7.1.0",
