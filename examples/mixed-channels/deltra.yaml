@@ -1,0 +1,8 @@
+groups:
+  editor:
+    packages: ["@example/core", "@example/web"]
+    versioning: fixed
+    prerelease: alpha
+  ui:
+    packages: ["@example/ui"]
+    prerelease: beta

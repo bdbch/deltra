@@ -1,0 +1,4 @@
+groups:
+  editor:
+    packages: ["@example/core", "@example/web"]
+    versioning: fixed
