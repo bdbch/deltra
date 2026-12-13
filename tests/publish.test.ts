@@ -111,8 +111,12 @@ test("publish a prerelease to a local registry and reconcile the next run", asyn
       let body = "";
       for await (const chunk of req) body += chunk;
       const data = JSON.parse(body);
-      document = { name: data.name, versions: data.versions, "dist-tags": data["dist-tags"] };
-      uploads++;
+      if (req.url?.includes("/dist-tags/")) {
+        document!["dist-tags"] = { alpha: data };
+      } else {
+        document = { name: data.name, versions: data.versions, "dist-tags": data["dist-tags"] };
+        uploads++;
+      }
       res.writeHead(201);
       res.end(JSON.stringify({ ok: true }));
     } else {
@@ -133,18 +137,25 @@ test("publish a prerelease to a local registry and reconcile the next run", asyn
     const registry = "http://" + host + "/";
     const { root } = project({
       "package.json": {
-        name: "deltra-local-fixture",
+        name: "@deltra-test/local-fixture",
         version: "2.0.0-alpha.0",
         publishConfig: { registry },
       },
       ".npmrc":
-        "registry=" + registry + "\n//" + host + "/:_authToken=test-only\nfetch-retries=0\n",
+        "@deltra-test:registry=http://127.0.0.1:1/\nregistry=" +
+        registry +
+        "\n//" +
+        host +
+        "/:_authToken=test-only\nfetch-retries=0\n",
     });
     const p = readProject(root);
     const release = () => publish(p, nativeRegistry(p), false, 1);
     expect(await release()).toMatchObject([{ action: "publish", tag: "alpha" }]);
     expect(document?.["dist-tags"]).toEqual({ alpha: "2.0.0-alpha.0" });
     expect(await release()).toMatchObject([{ action: "skip" }]);
+    document!["dist-tags"] = { next: "2.0.0-alpha.0" };
+    expect(await release()).toMatchObject([{ action: "tag" }]);
+    expect(document?.["dist-tags"]).toEqual({ alpha: "2.0.0-alpha.0" });
     expect(uploads).toBe(1);
   } finally {
     server.close();

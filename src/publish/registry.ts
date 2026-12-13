@@ -35,6 +35,10 @@ export function nativeRegistry(project: Project): Registry {
       child.on("close", (code) => resolve({ ok: code === 0, output: output.trim() }));
     });
   }
+  function route(name: string, registry: string) {
+    const scope = name.startsWith("@") ? name.split("/")[0] : undefined;
+    return ["--registry", registry, ...(scope ? ["--" + scope + ":registry=" + registry] : [])];
+  }
   const configs = new Map<string, string>();
   async function config(key: string) {
     if (!configs.has(key)) {
@@ -59,17 +63,13 @@ export function nativeRegistry(project: Project): Registry {
         url.hash
       )
         throw new Error("Use a registry URL without credentials for " + pkg.name);
-      const route = [
-        "--registry",
-        registry,
-        ...(scope ? ["--" + scope + ":registry=" + registry] : []),
-      ];
+      const flags = route(pkg.name, registry);
       const view = (name: string) =>
-        run("npm", ["view", name, "versions", "dist-tags", "--json", "--prefer-online", ...route]);
+        run("npm", ["view", name, "versions", "dist-tags", "--json", "--prefer-online", ...flags]);
       let result = await view(pkg.name);
       // Without a latest dist-tag, npm view can exit successfully with empty output.
       if (result.ok && !result.output) {
-        const tags = await run("npm", ["dist-tag", "ls", pkg.name, ...route]);
+        const tags = await run("npm", ["dist-tag", "ls", pkg.name, ...flags]);
         const version = tags.output
           .split("\n")
           .map((line) => line.split(": ")[1])
@@ -104,7 +104,7 @@ export function nativeRegistry(project: Project): Registry {
         throw new Error("Manifest changed: " + pkg.name);
       const options = ["--tag", tag, "--registry", registry];
       const commands = {
-        npm: ["publish", "./" + pkg.dir, ...options],
+        npm: ["publish", "./" + pkg.dir, "--tag", tag, ...route(pkg.name, registry)],
         pnpm: ["publish", "--no-git-checks", ...options],
         bun: ["publish", ...options],
         yarn:
@@ -119,8 +119,7 @@ export function nativeRegistry(project: Project): Registry {
             "add",
             pkg.name + "@" + pkg.version,
             tag,
-            "--registry",
-            registry,
+            ...route(pkg.name, registry),
           ])
         : await run(tool, commands[tool], tool === "npm" ? root : cwd, {
             ...process.env,
