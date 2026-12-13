@@ -27,6 +27,9 @@ export const configSchema = z.strictObject({
   groups: z.record(name, group).default({}),
   ignore: z.array(name).default([]),
   releases: z
-    .strictObject({ strategy: z.enum(["none", "package", "group", "project"]) })
+    .strictObject({
+      strategy: z.enum(["none", "package", "group", "project"]).optional(),
+      tag: z.string().includes("{version}").optional(),
+    })
     .optional(),
 });

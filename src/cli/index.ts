@@ -4,13 +4,22 @@ import manifest from "../../package.json" with { type: "json" };
 import { status } from "./status.js";
 import { version } from "./version.js";
 import { publishCommand } from "./publish.js";
+import { releasePr } from "./releasePr.js";
 import { add } from "./add.js";
 import { check } from "./check.js";
 import { init } from "./init.js";
 
 const command = defineCommand({
   meta: { name: "deltra", description: manifest.description, version: manifest.version },
-  subCommands: { init, check, add, status, version, publish: publishCommand },
+  subCommands: {
+    init,
+    check,
+    add,
+    status,
+    version,
+    publish: publishCommand,
+    "release-pr": releasePr,
+  },
 });
 
 const args = process.argv.slice(2);

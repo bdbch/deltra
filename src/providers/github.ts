@@ -1,0 +1,76 @@
+import { git } from "../git/git.js";
+import { z } from "zod";
+export interface Provider {
+  pull(base: string, branch: string, body: string): Promise<string>;
+  release(tag: string, body: string, prerelease: boolean, sha: string): Promise<void>;
+}
+
+export function github(
+  root: string,
+  send: (url: string, options: RequestInit) => Promise<Response> = fetch,
+  env: NodeJS.ProcessEnv = process.env,
+): Provider {
+  const token = env.GH_TOKEN || env.GITHUB_TOKEN;
+  if (!token) throw new Error("Set GH_TOKEN or GITHUB_TOKEN.");
+  const url = git(root, "remote", "get-url", "origin").trim();
+  const repo =
+    env.GITHUB_REPOSITORY ?? url.replace(/\.git$/, "").match(/[:/]([\w.-]+\/[\w.-]+)$/)?.[1];
+  if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo))
+    throw new Error("Set GITHUB_REPOSITORY to owner/repository.");
+  const api =
+    (env.GITHUB_API_URL || "https://api.github.com").replace(/\/$/, "") + "/repos/" + repo;
+  async function request(path: string, method = "GET", body?: unknown) {
+    const response = await send(api + path, {
+      method,
+      headers: {
+        Authorization: "Bearer " + token,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "User-Agent": "deltra",
+      },
+      redirect: "error",
+      body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(30000),
+    });
+    if (response.status === 404 && path.startsWith("/releases/tags/")) return null;
+    if (!response.ok)
+      throw new Error(
+        "GitHub " +
+          method +
+          " " +
+          path +
+          " failed (HTTP " +
+          response.status +
+          "). Check repository permissions.",
+      );
+    return response.json();
+  }
+  return {
+    async pull(base, branch, body) {
+      const query = new URLSearchParams({
+        base,
+        head: repo!.split("/")[0] + ":" + branch,
+        state: "open",
+      });
+      const existing = z
+        .array(z.object({ number: z.number(), body: z.string().nullable(), html_url: z.string() }))
+        .parse(await request("/pulls?" + query))[0];
+      if (existing?.body === body) return existing.html_url;
+      const result = existing
+        ? await request("/pulls/" + existing.number, "PATCH", { body })
+        : await request("/pulls", "POST", { base, head: branch, title: "Version packages", body });
+      return z.object({ html_url: z.string() }).parse(result).html_url;
+    },
+    async release(tag, body, prerelease, sha) {
+      if (await request("/releases/tags/" + encodeURIComponent(tag))) return;
+      await request("/releases", "POST", {
+        tag_name: tag,
+        target_commitish: sha,
+        name: tag,
+        body,
+        prerelease,
+        make_latest: "false",
+      });
+    },
+  };
+}

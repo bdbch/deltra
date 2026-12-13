@@ -1,10 +1,10 @@
 import type { Project } from "../ecosystems/javascript/readProject.js";
 import { git } from "./git.js";
 export function changedPackages(project: Project, since: string) {
-  const run = (...args: string[]) => git(project.root, ...args);
+  const run = (...args: [string, ...string[]]) => git(project.root, ...args);
   const ref = run("rev-parse", "--verify", "--end-of-options", since + "^{commit}").trim();
   const base = run("merge-base", ref, "HEAD").trim();
-  const paths = (...args: string[]) =>
+  const paths = (...args: [string, ...string[]]) =>
     run(...args)
       .split("\0")
       .filter(Boolean);
