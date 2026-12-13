@@ -36,3 +36,25 @@ produces `3.0.0-beta.1`. The counter tracks releases on that channel only.
 In the [prerelease tests](../tests/compatibility/prereleases.test.ts),
 Bumpy starts beta at zero. The Changesets planner carries the alpha counter
 forward and produces `3.0.0-beta.2`. Delt follows Bumpy for this transition.
+
+## Internal dependency updates
+
+Accepted on 2026-12-13.
+
+Under the default `out-of-range` policy, these rules determine the minimum
+bump for the package that declares the dependency. Keep any higher bump
+requested by a deltfile.
+
+| Change | Bump for the dependent package |
+| --- | --- |
+| A regular dependency declared as `workspace:*` changes version | Patch |
+| A peer dependency receives a major release outside the declared range | Major |
+| A development dependency changes version | None |
+| An optional dependency moves outside the declared range | Patch |
+
+Delt treats `workspace:*` as an exact version pin, so even a patch release
+changes the version the dependent package requires.
+
+The [dependency tests](../tests/compatibility/dependencies.test.ts) compare
+the reference planners. Delt follows Changesets for `workspace:*` and Bumpy
+for incompatible peer major releases.
