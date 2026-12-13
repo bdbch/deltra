@@ -1,6 +1,7 @@
 import { spawn } from "cross-spawn";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
+import { valid } from "semver";
 import { z } from "zod";
 import type { Project, Package } from "../ecosystems/javascript/readProject.js";
 
@@ -58,17 +59,25 @@ export function nativeRegistry(project: Project): Registry {
         url.hash
       )
         throw new Error("Use a registry URL without credentials for " + pkg.name);
-      const result = await run("npm", [
-        "view",
-        pkg.name,
-        "versions",
-        "dist-tags",
-        "--json",
-        "--prefer-online",
+      const route = [
         "--registry",
         registry,
         ...(scope ? ["--" + scope + ":registry=" + registry] : []),
-      ]);
+      ];
+      const view = (name: string) =>
+        run("npm", ["view", name, "versions", "dist-tags", "--json", "--prefer-online", ...route]);
+      let result = await view(pkg.name);
+      // Without a latest dist-tag, npm view can exit successfully with empty output.
+      if (result.ok && !result.output) {
+        const tags = await run("npm", ["dist-tag", "ls", pkg.name, ...route]);
+        const version = tags.output
+          .split("\n")
+          .map((line) => line.split(": ")[1])
+          .find((v) => v && valid(v));
+        if (!tags.ok || !version) throw new Error("Cannot resolve published tags for " + pkg.name);
+        result = await view(pkg.name + "@" + version);
+        if (!result.ok) throw new Error("Cannot resolve published versions for " + pkg.name);
+      }
       let value;
       try {
         value = JSON.parse(result.output);

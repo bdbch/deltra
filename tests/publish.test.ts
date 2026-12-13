@@ -102,3 +102,51 @@ test("npm metadata distinguishes existing versions, missing packages and auth fa
     server.close();
   }
 }, 15000);
+test("publish a prerelease to a local registry and reconcile the next run", async () => {
+  let document: Record<string, unknown> | undefined;
+  let uploads = 0;
+  const server = createServer(async (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.method === "PUT") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const data = JSON.parse(body);
+      document = { name: data.name, versions: data.versions, "dist-tags": data["dist-tags"] };
+      uploads++;
+      res.writeHead(201);
+      res.end(JSON.stringify({ ok: true }));
+    } else {
+      res.writeHead(document ? 200 : 404);
+      res.end(
+        JSON.stringify(
+          (req.url?.includes("/dist-tags") ? document?.["dist-tags"] : document) ?? {
+            error: "not found",
+          },
+        ),
+      );
+    }
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const host = "127.0.0.1:" + (server.address() as AddressInfo).port;
+    const registry = "http://" + host + "/";
+    const { root } = project({
+      "package.json": {
+        name: "deltra-local-fixture",
+        version: "2.0.0-alpha.0",
+        publishConfig: { registry },
+      },
+      ".npmrc":
+        "registry=" + registry + "\n//" + host + "/:_authToken=test-only\nfetch-retries=0\n",
+    });
+    const p = readProject(root);
+    const release = () => publish(p, nativeRegistry(p), false, 1);
+    expect(await release()).toMatchObject([{ action: "publish", tag: "alpha" }]);
+    expect(document?.["dist-tags"]).toEqual({ alpha: "2.0.0-alpha.0" });
+    expect(await release()).toMatchObject([{ action: "skip" }]);
+    expect(uploads).toBe(1);
+  } finally {
+    server.close();
+  }
+}, 15000);
