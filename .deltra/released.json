@@ -1,3 +1,7 @@
 [
-  "first-alpha.md"
+  "first-alpha.md",
+  "initial-release.md",
+  "npm-publisher.md",
+  "oidc-monorepo-publish.md",
+  "scoped-release-prs.md"
 ]
