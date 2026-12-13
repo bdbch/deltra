@@ -1,1 +1,3 @@
 prerelease: alpha
+publish:
+  tool: npm

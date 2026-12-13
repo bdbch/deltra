@@ -27,7 +27,13 @@ const group = z.strictObject({
 /** Shared input contract for deltra.yaml and the editor schema. */
 export const configSchema = z.strictObject({
   ...overrides,
-  publish: z.strictObject({ tag: name.optional(), exclude: z.array(name).optional() }).optional(),
+  publish: z
+    .strictObject({
+      tool: z.literal("npm").optional(),
+      tag: name.optional(),
+      exclude: z.array(name).optional(),
+    })
+    .optional(),
   formatter: name.optional(),
   includeRoot: z.boolean().optional(),
   groups: z.record(name, group).default({}),

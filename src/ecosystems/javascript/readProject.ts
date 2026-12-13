@@ -91,6 +91,7 @@ export function readProject(root: string, config = readConfig(root)) {
   return {
     root,
     ...workspace,
+    publisher: config.publish?.tool ?? workspace.tool,
     catalogs,
     packages,
     config,

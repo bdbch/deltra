@@ -18,7 +18,7 @@ export type Registry = {
 };
 
 export function nativeRegistry(project: Project): Registry {
-  const { root, tool } = project;
+  const { root, publisher: tool } = project;
   function run(
     cmd: string,
     args: string[],
