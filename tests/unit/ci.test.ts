@@ -16,7 +16,8 @@ test("PRs run one fast job and full CI only runs on main and release branches", 
     "bun run test:unit",
   ]);
   expect(workflow("ci").on).toEqual({
-    push: { branches: ["main", "deltra/release", "release/**"] },
+    workflow_call: null,
+    push: { branches: ["deltra/release", "release/**"] },
   });
 });
 
@@ -32,4 +33,20 @@ test("CI covers native and musl builds and limits write permissions to artifact 
   expect(assets.permissions.contents).toBe("read");
   expect(assets.jobs.attach.permissions.contents).toBe("write");
   expect(assets.jobs.attach.steps.at(-1).run).toContain("sha256sum --check");
+});
+
+test("only the publish job can request npm credentials after main CI", () => {
+  const workflowFile = workflow("publish");
+  const { ci, route, prepare, publish } = workflowFile.jobs;
+  expect(workflowFile.on.push.branches).toEqual(["main"]);
+  expect(ci.uses).toBe("./.github/workflows/ci.yml");
+  expect(route.needs).toBe("ci");
+  expect(route.if).toContain("github.ref == 'refs/heads/main'");
+  expect(prepare.needs).toBe("route");
+  expect(prepare.if).toBe("needs.route.outputs.target == 'prepare'");
+  expect(publish.needs).toBe("route");
+  expect(publish.if).toBe("needs.route.outputs.target == 'publish'");
+  expect(publish.environment).toBe("npm");
+  expect(publish.permissions["id-token"]).toBe("write");
+  expect(prepare.permissions["id-token"]).toBeUndefined();
 });

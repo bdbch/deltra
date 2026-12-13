@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  workflow_call:
   push:
-    branches: [main, deltra/release, "release/**"]
+    branches: [deltra/release, "release/**"]
 
 permissions:
   contents: read

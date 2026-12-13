@@ -1,0 +1,94 @@
+name: Main CI and releases
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  route:
+    needs: ci
+    if: github.repository == 'bdbch/deltra' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      target: ${{ steps.route.outputs.target }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@v2
+      - id: route
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bun .github/scripts/releaseTarget.ts >> "$GITHUB_OUTPUT"
+
+  prepare:
+    needs: route
+    if: needs.route.outputs.target == 'prepare'
+    runs-on: ubuntu-latest
+    concurrency: deltra-release-pr
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - name: Create or refresh the release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(git ls-remote --exit-code origin refs/heads/main | cut -f1)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bun run dev release-pr
+
+  publish:
+    needs: route
+    if: needs.route.outputs.target == 'publish'
+    runs-on: ubuntu-latest
+    environment: npm
+    concurrency: deltra-npm
+    permissions:
+      contents: write
+      id-token: write
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --global npm@11.21.3 --ignore-scripts
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun run build
+      - name: Verify the npm package and GitHub release
+        id: plan
+        run: |
+          version=$(jq -er .version package.json)
+          node dist/cli.js publish --github --dry-run --json > "$RUNNER_TEMP/plan.json"
+          jq -e --arg sha "$GITHUB_SHA" --arg version "$version" '
+            .sha == $sha and (.packages | length) == 1 and
+            .packages[0].name == "@deltra/cli" and .packages[0].version == $version and
+            .packages[0].registry == "https://registry.npmjs.org/" and
+            (.releases | length) == 1 and .releases[0].tag == ("v" + $version)
+          ' "$RUNNER_TEMP/plan.json"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+      - name: Publish to npm and create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NPM_CONFIG_IGNORE_SCRIPTS: "true"
+        run: node dist/cli.js publish --github
