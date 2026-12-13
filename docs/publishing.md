@@ -1,12 +1,12 @@
 # Publish a release
 
-**Check every package in the preview.** Deltra compares all managed, non-private package versions on disk with the registry. This includes packages outside the last release plan. It does not build your project.
+**Check every package in the preview.** Deltra compares all managed, non-private package versions outside `publish.exclude` on disk with the registry. This includes packages outside the last release plan. For [snapshots](prereleases.md), only snapshot packages are eligible. Build the project first.
 
 ## Before the first upload
 
 1. Check out the commit containing the version changes. Install dependencies, run tests and build the packages.
 2. Install npm for registry lookups and tag updates, even with the standalone binary. Install the project's package manager for uploads.
-3. Configure registry access for both tools. Deltra checks `publishConfig.registry`, then npm's scope registry, then the default registry. Keep native package manager settings consistent with this destination.
+3. Use HTTPS outside loopback. Configure registry access for both tools. Deltra checks `publishConfig.registry`, then npm's scope registry, then the default registry. Keep native package manager settings consistent with this destination.
 4. Review package contents and access settings. For scoped packages intended for everyone, set `publishConfig.access` to `public`.
 
 ```sh
@@ -65,17 +65,4 @@ Keep the same checkout and flags. Fix the reported problem and rerun the preview
 
 If `version` fails while updating a lockfile, check the selected manager, registry access and any local patches or plugins. Deltra runs the manager in a temporary directory with manifests and lockfile settings. Other project files may be unavailable there.
 
-## GitHub Actions
-
-After checkout with full history and installation of local dependencies, a feature PR can run this step without publishing credentials.
-
-```yaml
-- name: Check release notes
-  env:
-    BASE: ${{ github.base_ref }}
-  run: ./node_modules/.bin/deltra check --since "origin/$BASE"
-```
-
-Run release jobs only on trusted commits. Use a single publishing job at a time. For a release PR job, set Git author details and pass the GitHub token to the `release-pr` step. For publishing, configure authentication for the native package manager separately.
-
-The composite action in the Deltra repository wraps the locally installed CLI. Pin it to a reviewed commit. It accepts `command` (default `check`), `since`, `dry-run` and `github`. For `release-pr` and `publish` it defaults to a preview. Set `dry-run: "false"` explicitly to write.
+See [GitHub Actions](github-actions.md) for CI setup and [troubleshooting](troubleshooting.md) for interrupted jobs.

@@ -1,4 +1,4 @@
-# Workspaces and prereleases
+# Workspaces
 
 Deltra reads `workspaces` in `package.json` or `packages` in `pnpm-workspace.yaml`. It uses `packageManager` when set, then pnpm workspace metadata or a lockfile, and falls back to npm. Install that package manager before running `version` or `publish`.
 
@@ -43,23 +43,8 @@ By default, `dependencyUpdates: out-of-range` keeps compatible ranges. If `web` 
 
 Set `dependencyUpdates: always` to release dependents even when a runtime, optional or peer range still fits. Compatible ranges stay intact. Deltra treats `workspace:*` as an exact pin and preserves `workspace:^` and `workspace:~` shorthand. Review complex ranges in `status`. An incompatible union can become a single range.
 
-## Run a beta
+## Catalogs
 
-Set `prerelease: beta` on a group or at the top level. Add a minor note for a package at `1.2.3` and run `version`. Commit `.deltra/state.json` with the manifests. It records the target version, counters and notes needed for the stable changelog.
+For an internal dependency declared as `catalog:` or `catalog:ui`, Deltra reads the shared range from `pnpm-workspace.yaml`, Yarn's `.yarnrc.yml` or Bun's `package.json`. A range update changes the shared entry. The manifest keeps its reference. Review every consumer of that entry, including packages outside the release group.
 
-| Next action                | Version after `deltra version` |
-| -------------------------- | ------------------------------ |
-| Apply the minor note       | `1.3.0-beta.0`                 |
-| Add a patch note           | `1.3.0-beta.1`                 |
-| Switch to `prerelease: rc` | `1.3.0-rc.0`                   |
-| Set `prerelease: null`     | `1.3.0`                        |
-
-A new channel starts at zero. Returning to a previous channel for the same target resumes its counter. Switching channels and finalizing need no new note. A group can override a global channel with `null` to stay stable.
-
-If a merge restores a note already listed in prerelease state, remove the duplicate. For a different change, use a new filename.
-
-If Deltra reports stale state, restore the matching manifests and state from the same commit before retrying.
-
-## Editor support
-
-Run `deltra check --schema > deltra.schema.json`. Add `# yaml-language-server: $schema=./deltra.schema.json` to the top of `deltra.yaml`.
+See [prereleases](prereleases.md) for running different channels in one workspace.

@@ -21,6 +21,8 @@ Deltra detects `.changeset/` or `.bumpy/`. If both exist, choose `--from changes
 
 Nested directories, `pre.json`, unknown packages and unsupported bump types block the import. Resolve them in the source project and preview again. Recreate custom changelog logic as a [formatter](changelogs.md).
 
+Both importers carry over `changedFilePatterns`. Bumpy projects with `skipNpmPublish` or `publishCommand` need explicit handling. Add affected packages to `publish.exclude` before importing. If you create `deltra.yaml` manually, copy the group and ignore settings from the preview too. Run custom publishing outside Deltra.
+
 ## Compare the plans
 
 ```sh
