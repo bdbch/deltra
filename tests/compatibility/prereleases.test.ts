@@ -68,7 +68,7 @@ test.each(cases)("Changesets $name", (fixture) => {
 
 test("Bumpy counts published tags separately for each channel and target", () => {
   const cli = fileURLToPath(new URL("./cli.mjs", import.meta.resolve("@varlock/bumpy")));
-  const cwd = mkdtempSync(join(tmpdir(), "delt-bumpy-"));
+  const cwd = mkdtempSync(join(tmpdir(), "deltra-bumpy-"));
   const env = { ...process.env };
   for (const key of Object.keys(env)) {
     if (key.startsWith("GIT_")) delete env[key];

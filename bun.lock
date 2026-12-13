@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "delt-cli",
+      "name": "@deltra/cli",
       "devDependencies": {
         "@changesets/assemble-release-plan": "7.1.0",
         "@types/bun": "^1.4.0",

@@ -1,6 +1,6 @@
-# Delt
+# Deltra
 
-Delt is a release management CLI for JavaScript and TypeScript projects.
+Deltra is a release management CLI for JavaScript and TypeScript projects.
 
 ## Development
 
@@ -23,8 +23,8 @@ bun run build
 node dist/cli.js --version
 
 bun run build:binary
-./dist/delt --version
+./dist/deltra --version
 ```
 
-The JavaScript build is the `delt` entry point in the npm package. The standalone
-build includes Bun and targets the current platform. On Windows, run `dist/delt.exe`.
+The JavaScript build is the `deltra` entry point in the npm package. The standalone
+build includes Bun and targets the current platform. On Windows, run `dist/deltra.exe`.

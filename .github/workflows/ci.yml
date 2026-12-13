@@ -23,4 +23,4 @@ jobs:
       - run: node dist/cli.js --help
       - run: bun run --bun dist/cli.js --version
       - run: bun run build:binary
-      - run: ./dist/delt --version
+      - run: ./dist/deltra --version

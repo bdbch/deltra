@@ -19,12 +19,12 @@ TypeScript-first architecture with Bun for development, package management, bund
 
 ## Data model
 
-ProjectSnapshot: packages, resolved groups, config, pending intents, prerelease state, Git base. Package: identity, path, version, visibility, dependencies, ecosystem metadata. Group: membership, versioning, channel and overrides. Deltfile: ID, package bump map, summary. ReleasePlan (internal, not a deltfile): package changes, reasons, manifest edits, changelog inputs, state transitions and consumed IDs. PublishPlan: registry targets, dist-tags, dependency order and observed registry status.
+ProjectSnapshot: packages, resolved groups, config, pending intents, prerelease state, Git base. Package: identity, path, version, visibility, dependencies, ecosystem metadata. Group: membership, versioning, channel and overrides. Deltrafile: ID, package bump map, summary. ReleasePlan (internal, not a deltrafile): package changes, reasons, manifest edits, changelog inputs, state transitions and consumed IDs. PublishPlan: registry targets, dist-tags, dependency order and observed registry status.
 
 ## Planner
 
 1. Read and validate snapshot.
-2. Aggregate deltfile intents and lifecycle transitions.
+2. Aggregate deltrafile intents and lifecycle transitions.
 3. Compute candidate versions and group alignment.
 4. Propagate dependency updates to a fixed point with convergence checks.
 5. Produce immutable plan and reason graph.
@@ -39,11 +39,11 @@ Provider adapter: identify remote, find/create/update release PR, create/reconci
 
 ## Formatter API
 
-Proposed npm package @delt/plugin-api exports defineFormatter with formatRoot(context) and formatPackage(context). Context includes schema version, date, packages, old/new versions, entries and reasons. Return Markdown fragment; Delt owns file placement. Built-ins in TypeScript. Load custom JS/TS formatters through a versioned TypeScript API; no Rust/Node bridge. External module resolution and TS loading under Node.js and compiled Bun executables, plugin trust and enforceable dry-run isolation remain open; do not execute arbitrary untrusted code during a guaranteed nonmutating preview.
+Proposed npm package @deltra/plugin-api exports defineFormatter with formatRoot(context) and formatPackage(context). Context includes schema version, date, packages, old/new versions, entries and reasons. Return Markdown fragment; Deltra owns file placement. Built-ins in TypeScript. Load custom JS/TS formatters through a versioned TypeScript API; no Rust/Node bridge. External module resolution and TS loading under Node.js and compiled Bun executables, plugin trust and enforceable dry-run isolation remain open; do not execute arbitrary untrusted code during a guaranteed nonmutating preview.
 
 ## Persistence and execution
 
-delt.yaml is desired config. .delt/*.md are intents. .delt/state.json is machine-managed lifecycle state only when required. Registry is publishing source of truth; no persistent publish manifest. Stage and validate all local edits before applying; use atomic file replacements where possible, detect stale snapshots and provide recovery on lockfile failures. Cross-file atomicity is not guaranteed by filesystem rename alone; design rollback or journal strategy before release.
+deltra.yaml is desired config. .deltra/*.md are intents. .deltra/state.json is machine-managed lifecycle state only when required. Registry is publishing source of truth; no persistent publish manifest. Stage and validate all local edits before applying; use atomic file replacements where possible, detect stale snapshots and provide recovery on lockfile failures. Cross-file atomicity is not guaranteed by filesystem rename alone; design rollback or journal strategy before release.
 
 ## Publishing
 

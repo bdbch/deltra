@@ -3,7 +3,7 @@ import { defineCommand, runMain } from "citty";
 import manifest from "../../package.json" with { type: "json" };
 
 const command = defineCommand({
-  meta: { name: "delt", description: manifest.description, version: manifest.version },
+  meta: { name: "deltra", description: manifest.description, version: manifest.version },
 });
 
 const args = process.argv.slice(2);

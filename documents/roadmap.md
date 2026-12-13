@@ -6,17 +6,17 @@ Dependency-ordered implementation, not calendar estimates. Build one durable rel
 
 - [x] Inspect Bumpy and Changesets formats and release planners.
 - [x] Record [reference cases](../tests/compatibility/) for versioning, prereleases and dependency updates.
-- [x] Decide how to handle dependency types, cycles, mixed channels, empty deltfiles and root changelogs.
+- [x] Decide how to handle dependency types, cycles, mixed channels, empty deltrafiles and root changelogs.
 - [x] Choose the command, config and package names and check the public npm registry.
 
-The [decisions](decisions.md) define Delt's behavior where the reference tools differ.
+The [decisions](decisions.md) define Deltra's behavior where the reference tools differ.
 
 ## Phase 1 — Foundation
 
 - [ ]  TypeScript project with Bun, Node-compatible CLI skeleton, diagnostics, JSON output and test harness.
 - [ ]  YAML config/schema, workspace discovery for npm/pnpm/Yarn/Bun.
 - [ ]  Group glob resolution, ignores, private/root policy.
-- [ ]  Deltfile parser and validation.
+- [ ]  Deltrafile parser and validation.
 
 Exit: init/check work on single and multi-package fixtures; overlapping groups fail clearly.
 
@@ -59,7 +59,7 @@ Exit: feature PR → release PR → publish → tags/releases works in sandbox; 
 
 - [ ]  JS/TS formatter API, external module loading in both distributions, documented trust/isolation policy.
 - [ ]  Automatic Changesets/Bumpy migration with dry run and explicit unsupported-field reporting.
-- [ ]  Native reading of foreign deltfile formats as follow-up compatibility work.
+- [ ]  Native reading of foreign deltrafile formats as follow-up compatibility work.
 
 Exit: custom formatter works; migration preserves versions and changelogs; no destructive defaults.
 

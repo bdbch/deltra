@@ -1,6 +1,6 @@
 ## Status
 
-Use SemVer. The [release decisions](decisions.md) define how Delt handles cases where the reference tools differ.
+Use SemVer. The [release decisions](decisions.md) define how Deltra handles cases where the reference tools differ.
 
 ## Configuration
 
@@ -29,7 +29,7 @@ releases:
 
 Accept empty YAML. In a monorepo, include a public root and exclude a private root unless `includeRoot` overrides the default. Group settings override global settings. An omitted `prerelease` inherits the global value. Explicit `null` selects stable releases. Reject unknown keys, invalid types, unknown package names and overlapping groups. Warn when a glob matches no packages.
 
-## Discovery and deltfiles
+## Discovery and deltrafiles
 
 Discover workspace manifests and package manager; reject duplicate names. Private packages remain versionable except ignored root by default. Ignored packages are not released; detect unsafe dependencies on them.
 
@@ -42,7 +42,7 @@ Discover workspace manifests and package manager; reject duplicate names. Privat
 Add custom editor events.
 ```
 
-Store individual files in `.delt/*.md`. Validate package names and bump values. Require a description for nonempty releases. Apply the highest bump per package. Consume files only after successful versioning. Retain prerelease entries until finalization and track processed IDs in `.delt/state.json` to avoid applying them twice. See [empty deltfiles and coverage](decisions.md#deltfiles-and-coverage).
+Store individual files in `.deltra/*.md`. Validate package names and bump values. Require a description for nonempty releases. Apply the highest bump per package. Consume files only after successful versioning. Retain prerelease entries until finalization and track processed IDs in `.deltra/state.json` to avoid applying them twice. See [empty deltrafiles and coverage](decisions.md#deltrafiles-and-coverage).
 
 ## Versioning
 
@@ -51,7 +51,7 @@ Resolve groups and dependencies iteratively until no further bumps are required.
 
 ## Prereleases
 
-Desired channel in YAML; persisted .delt/state.json if needed for baseline, target and consumed intents. Each independent package or coordinated group has its own lifecycle.
+Desired channel in YAML; persisted .deltra/state.json if needed for baseline, target and consumed intents. Each independent package or coordinated group has its own lifecycle.
 
 | Event | Example |
 | --- | --- |
@@ -59,7 +59,7 @@ Desired channel in YAML; persisted .delt/state.json if needed for baseline, targ
 | New fix | 3.0.0-alpha.1 |
 | Switch channel | 3.0.0-beta.0 |
 | Exit | 3.0.0 |
-| Exit with no new deltfile | 3.0.0-alpha.53 → 3.0.0 |
+| Exit with no new deltrafile | 3.0.0-alpha.53 → 3.0.0 |
 
 A run without changes leaves counters unchanged. Track the stable baseline, target and last counter per target and channel. A new channel starts at zero. Returning to a previous channel continues its counter for that target. Recalculate the target only when a stronger request raises it above the current target. On exit, include new requests before finalizing. Reject invalid SemVer identifiers. Require a tag override if the channel is not a valid npm tag.
 
@@ -69,7 +69,7 @@ Default `out-of-range`: core 2.0.0 to 2.1.0 requires no bump for a dependent on 
 
 ## Changelogs
 
-Use the [root changelog rules](decisions.md#root-changelog) with an explicit UTC date. Group workspace package changelogs by version. Include relevant deltfile descriptions and dependency updates. Custom JS/TS formatters receive structured context and return Markdown. Validate isolation and loading in both distributions before enabling external formatters.
+Use the [root changelog rules](decisions.md#root-changelog) with an explicit UTC date. Group workspace package changelogs by version. Include relevant deltrafile descriptions and dependency updates. Custom JS/TS formatters receive structured context and return Markdown. Validate isolation and loading in both distributions before enabling external formatters.
 
 ## Commands
 

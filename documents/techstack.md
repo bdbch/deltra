@@ -39,13 +39,13 @@ Installation über npm, pnpm, Yarn oder Bun. Nutzer benötigen eine unterstützt
 ### 2. Standalone-Binaries
 
 ```bash
-bun build src/cli/index.ts --compile --outfile=dist/delt
-bun build src/cli/index.ts --compile --target=bun-linux-x64 --outfile=dist/delt-linux
+bun build src/cli/index.ts --compile --outfile=dist/deltra
+bun build src/cli/index.ts --compile --target=bun-linux-x64 --outfile=dist/deltra-linux
 ```
 
 GitHub Releases stellt Executables mit eingebetteter Bun-Runtime bereit. Keine separate Node.js- oder Bun-Installation notwendig. Zielplattformen Windows, macOS und Linux; x64/ARM64 und GNU/musl entsprechend den tatsächlich unterstützten Bun-Targets validieren.
 
-Beide Distributionen stehen allen Nutzern offen. PHP/Composer und Rust/Cargo sind spätere Ecosystem-Adapter, keine Implementierungssprachen von Delt. Externe Ecosystem-Tools bleiben für entsprechende Operationen erforderlich.
+Beide Distributionen stehen allen Nutzern offen. PHP/Composer und Rust/Cargo sind spätere Ecosystem-Adapter, keine Implementierungssprachen von Deltra. Externe Ecosystem-Tools bleiben für entsprechende Operationen erforderlich.
 
 ## Referenzen
 
@@ -60,7 +60,7 @@ Built-in-Formatter in TypeScript. Eigene JS/TS-Formatter über eine versionierte
 ## Repository-Struktur
 
 ```
-delt/
+deltra/
   src/
     cli/
     core/
@@ -91,7 +91,7 @@ Bun für lokale Entwicklung und Tests, tsc für Type Checking, Oxlint und Oxfmt.
 ## Abnahmekriterien
 
 - npm-Package funktioniert unter Node.js und Bun.
-- After publication, `npx delt-cli` runs Delt. Local installations expose `pnpm exec delt`.
+- After publication, `npx @deltra/cli` runs Deltra. Local installations expose `pnpm exec deltra`.
 - Standalone-Binary läuft ohne separat installierte JS-Runtime.
 - Beide Distributionen erzeugen identische Release-Pläne.
 - Installation mit npm, pnpm, Yarn und Bun testen.
