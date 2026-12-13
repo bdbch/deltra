@@ -2,7 +2,7 @@ import { lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { isCancel, select } from "@clack/prompts";
-import picomatch from "picomatch";
+import { checkBumpyPublishing } from "./checkBumpyPublishing.js";
 import { z } from "zod";
 import { FileSet } from "../execution/fileSet.js";
 import { convertConfig } from "./convertConfig.js";
@@ -44,36 +44,7 @@ export async function migrate(
   else if (current !== config)
     warnings.push("Keeping deltra.yaml. Review " + sourceConfig + " manually.");
   const project = readProject(root, readConfig(root, current ?? config));
-  if (tool === "bumpy") {
-    const settings = z
-      .object({ packages: z.record(z.string(), z.unknown()).default({}) })
-      .parse(JSON.parse(sourceSettings));
-    const overrides = Object.entries(settings.packages);
-    const blocked: string[] = [];
-    for (const pkg of project.packages) {
-      const options = [
-        pkg.data.bumpy,
-        ...overrides
-          .filter(([pattern]) => picomatch.isMatch(pkg.name, pattern))
-          .map(([, value]) => value),
-      ];
-      for (const value of options) {
-        if (value === undefined) continue;
-        const options = z.record(z.string(), z.unknown()).parse(value);
-        if (pkg.publishable && (options.skipNpmPublish || options.publishCommand))
-          blocked.push(pkg.name);
-        warnings.push(
-          "Review Bumpy settings for " + pkg.name + ": " + Object.keys(options).join(", "),
-        );
-      }
-    }
-    if (blocked.length)
-      throw new Error(
-        "Bumpy disables default npm publishing for " +
-          [...new Set(blocked)].join(", ") +
-          ". Add these packages to publish.exclude in deltra.yaml before migrating.",
-      );
-  }
+  if (tool === "bumpy") checkBumpyPublishing(project, sourceSettings, warnings);
   const names = new Set(project.packages.map((p) => p.name));
   readIntents(project);
   const receipt = ".deltra/" + tool + "-imports.json";

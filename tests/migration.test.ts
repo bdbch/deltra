@@ -63,3 +63,17 @@ test("exclude Bumpy publish overrides without excluding versioning", () => {
   expect(prepare(root).plan.releases).toHaveLength(1);
   expect(JSON.parse(cli(root, "publish", "--dry-run", "--json").stdout).packages).toEqual([]);
 });
+test("respect Bumpy scope wildcards, exact overrides and manifest precedence", () => {
+  const { root, write } = project({
+    "package.json": { name: "@demo/web", version: "1.0.0" },
+    ".bumpy/_config.json": { packages: { "**web": { skipNpmPublish: true } } },
+  });
+  const preview = () => cli(root, "migrate", "--dry-run");
+  expect(preview().stderr).toContain("publish.exclude");
+  write(".bumpy/_config.json", {
+    packages: { "**web": { skipNpmPublish: true }, "@demo/web": { skipNpmPublish: false } },
+  });
+  expect(preview().status).toBe(0);
+  write("package.json", { name: "@demo/web", version: "1.0.0", bumpy: { skipNpmPublish: true } });
+  expect(preview().status).toBe(1);
+});
