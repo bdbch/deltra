@@ -11,6 +11,7 @@ export async function publish(
   dryRun: boolean,
   concurrency: number,
   override?: string,
+  beforeWrite?: (published: Set<string>) => void,
 ) {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 32)
     throw new Error("Use --concurrency between 1 and 32.");
@@ -99,7 +100,8 @@ export async function publish(
       remaining.splice(remaining.indexOf(task), 1);
     }
   }
-  if (!dryRun)
+  if (!dryRun) {
+    beforeWrite?.(new Set(tasks.filter((t) => t.action !== "skip").map((t) => t.name)));
     for (const batch of batches) {
       const results = await Promise.allSettled(
         batch.map((t) => registry.write(t.pkg, t.registry, t.tag, t.action === "tag")),
@@ -107,6 +109,7 @@ export async function publish(
       const failed = results.find((r) => r.status === "rejected");
       if (failed) throw failed.reason;
     }
+  }
   return tasks.map(({ name, version, registry, tag, action }) => ({
     name,
     version,

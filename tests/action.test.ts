@@ -30,6 +30,22 @@ test("the action previews by default and passes branch inputs as arguments", () 
     "--branch",
     "release/test",
   ]);
+  expect(run("release-pr", { BRANCH: "", MODE: "per-target" }).stdout.trim().split("\n")).toEqual([
+    "release-pr",
+    "--dry-run",
+    "--base",
+    "main",
+    "--mode",
+    "per-target",
+  ]);
+  expect(run("release-pr", { BRANCH: "", GROUP: "review" }).stdout.trim().split("\n")).toEqual([
+    "release-pr",
+    "--dry-run",
+    "--base",
+    "main",
+    "--group",
+    "review",
+  ]);
   expect(run("publish").stdout).toContain("--dry-run");
   expect(
     run("publish", { DRY_RUN: "false", GITHUB_RELEASES: "true" }).stdout.trim().split("\n"),

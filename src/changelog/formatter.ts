@@ -36,9 +36,11 @@ export interface ReleasePrContext {
   monorepo: boolean;
   base: string;
   branch: string;
+  target?: { kind: "group" | "package"; name: string };
   releases: ReleasePrPackage[];
   edits: DependencyEditInfo[];
   consumed: string[];
+  partial?: string[];
 }
 
 /** Return Markdown. Omit a method to use the built-in formatter. */

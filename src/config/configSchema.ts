@@ -12,6 +12,11 @@ const channel = z
     new RegExp(`^${identifier}(?:\\.${identifier})*$`),
     "Expected a SemVer prerelease identifier such as alpha or beta.",
   );
+const releaseMakeLatest = z.union([z.boolean(), z.literal("legacy")]);
+const groupReleases = z.strictObject({
+  tag: z.string().includes("{version}").optional(),
+  makeLatest: releaseMakeLatest.optional(),
+});
 const overrides = {
   prerelease: channel.nullable().optional(),
   dependencyUpdates: z.enum(["out-of-range", "always"]).optional(),
@@ -22,6 +27,7 @@ const group = z.strictObject({
   ...overrides,
   packages: z.array(name).min(1),
   versioning: z.enum(["independent", "fixed", "linked"]).default("independent"),
+  releases: groupReleases.optional(),
 });
 
 /** Shared input contract for deltra.yaml and the editor schema. */
@@ -39,10 +45,17 @@ export const configSchema = z.strictObject({
   groups: z.record(name, group).default({}),
   changedFilePatterns: z.array(name).min(1).optional(),
   ignore: z.array(name).default([]),
+  releasePr: z
+    .strictObject({
+      mode: z.enum(["single", "per-target"]).optional(),
+    })
+    .optional(),
   releases: z
     .strictObject({
       strategy: z.enum(["none", "package", "group", "project"]).optional(),
       tag: z.string().includes("{version}").optional(),
+      groupTag: z.string().includes("{version}").optional(),
+      makeLatest: releaseMakeLatest.optional(),
     })
     .optional(),
 });

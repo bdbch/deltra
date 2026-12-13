@@ -1,5 +1,6 @@
 import { loadFormatter } from "../changelog/loadFormatter.js";
-import { prepare } from "./prepare.js";
+import { prepare, type ProjectSnapshot } from "./prepare.js";
+import type { ReleaseTarget, TargetSelector } from "./targets.js";
 import { versionFiles } from "./versionFiles.js";
 
 /** Stage the same project edits for local releases and release PRs. */
@@ -9,8 +10,10 @@ export async function stageVersion(
   allowFormatter: boolean,
   snapshot?: string,
   includeReleasePr = false,
+  selection?: ReleaseTarget | TargetSelector,
+  loaded?: ProjectSnapshot,
 ) {
-  const prepared = prepare(root, snapshot);
+  const prepared = prepare(root, snapshot, selection, loaded);
   const formatter = snapshot
     ? {}
     : await loadFormatter(prepared, dryRun, allowFormatter, includeReleasePr);
@@ -23,6 +26,7 @@ export async function stageVersion(
     paths,
     plan: prepared.plan,
     project: prepared.project,
+    target: prepared.target,
     formatter,
     date,
     changelogs,

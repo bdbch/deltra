@@ -3,6 +3,7 @@ import { posix } from "node:path";
 import { formatRoot } from "../changelog/formatRoot.js";
 import { formatPackage } from "../changelog/formatPackage.js";
 import { insertEntry } from "../changelog/insertEntry.js";
+import { formatIntent } from "../deltrafiles/formatIntent.js";
 import { updateLock } from "../ecosystems/javascript/updateLock.js";
 import { FileSet } from "./fileSet.js";
 import type { Prepared } from "./prepare.js";
@@ -10,9 +11,11 @@ import type { Prepared } from "./prepare.js";
 export function versionFiles(
   {
     project,
+    target,
     snapshot,
     catalogChanges,
-    intents,
+    consumedIntents,
+    partialIntents,
     plan,
     stateSource,
     configSource,
@@ -87,13 +90,23 @@ export function versionFiles(
   const receipt = ".deltra/released.json";
   if (files.read(receipt)?.toString() !== receiptSource)
     throw new Error("Release history changed during planning.");
-  if (intents.length || (releases.size && released.size))
+  if (consumedIntents.length || (releases.size && released.size))
     files.set(receipt, JSON.stringify([...released].sort(), null, 2) + "\n");
-  for (const intent of intents) {
+  for (const intent of consumedIntents) {
     const path = ".deltra/" + intent.id;
     if (files.read(path)?.toString() !== intent.source)
       throw new Error("Deltrafile changed: " + path);
     files.set(path, null);
+  }
+  const scope = target?.packages;
+  for (const intent of partialIntents) {
+    const path = ".deltra/" + intent.id;
+    if (files.read(path)?.toString() !== intent.source)
+      throw new Error("Deltrafile changed: " + path);
+    const remaining = Object.fromEntries(
+      Object.entries(intent.changes).filter(([name]) => !scope?.has(name)),
+    );
+    files.set(path, formatIntent(remaining, intent.summary, intent.source));
   }
   return { files, lock, changelogs };
 }

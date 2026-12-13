@@ -19,7 +19,7 @@ Use a trusted push to your base branch. Configure a Git author and authenticated
 
 Serialize release jobs with a shared concurrency group and disable cancellation of running jobs. Install dependencies, run tests and build before [publishing](publishing.md). Configure registry authentication separately. For trusted publishing, configure the exact workflow and repository at the registry, grant the publishing job `id-token: write` and use a compatible native publisher.
 
-The composite action runs the installed CLI. Pin the action to a reviewed commit. Set `command` to `check`, `status`, `release-pr` or `publish`. Inputs include `since`, `base`, `branch`, `concurrency` and `github`. Both write commands default to a preview. Set `dry-run: "false"` only in trusted jobs.
+The composite action runs the installed CLI. Pin the action to a reviewed commit. Set `command` to `check`, `status`, `release-pr` or `publish`. Inputs include `since`, `base`, `branch`, `mode`, `group`, `package`, `concurrency` and `github`. Both write commands default to a preview. Set `dry-run: "false"` only in trusted jobs.
 
 ## How Deltra releases itself
 

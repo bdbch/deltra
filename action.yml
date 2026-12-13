@@ -10,8 +10,13 @@ inputs:
     description: Base branch for release-pr.
     default: main
   branch:
-    description: Branch for release-pr.
-    default: deltra/release
+    description: Branch (or branch prefix in per-target mode) for release-pr.
+  mode:
+    description: Release PR mode (single or per-target).
+  group:
+    description: Scope release-pr to a configured release group.
+  package:
+    description: Scope release-pr to a single package.
   concurrency:
     description: Maximum concurrent package uploads.
     default: "4"
@@ -29,6 +34,9 @@ runs:
         COMMAND: ${{ inputs.command }}
         BASE: ${{ inputs.base }}
         BRANCH: ${{ inputs.branch }}
+        MODE: ${{ inputs.mode }}
+        GROUP: ${{ inputs.group }}
+        PACKAGE: ${{ inputs.package }}
         CONCURRENCY: ${{ inputs.concurrency }}
         SINCE: ${{ inputs.since }}
         DRY_RUN: ${{ inputs.dry-run }}
@@ -45,7 +53,11 @@ runs:
           *) echo "Unsupported Deltra command" >&2; exit 1 ;;
         esac
         if [[ "$COMMAND" == release-pr ]]; then
-          args+=(--base "$BASE" --branch "$BRANCH")
+          args+=(--base "$BASE")
+          if [[ -n "$BRANCH" ]]; then args+=(--branch "$BRANCH"); fi
+          if [[ -n "$MODE" ]]; then args+=(--mode "$MODE"); fi
+          if [[ -n "$GROUP" ]]; then args+=(--group "$GROUP"); fi
+          if [[ -n "$PACKAGE" ]]; then args+=(--package "$PACKAGE"); fi
         elif [[ "$COMMAND" == publish ]]; then
           args+=(--concurrency "$CONCURRENCY")
           if [[ "$GITHUB_RELEASES" == true ]]; then args+=(--github); fi

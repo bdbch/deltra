@@ -21,5 +21,6 @@ export function describePlan(plan: Plan) {
           update.to,
       );
   if (plan.consumed.length) lines.push("Deltrafiles: " + plan.consumed.join(", "));
+  if (plan.partial.length) lines.push("Partial deltrafiles: " + plan.partial.join(", "));
   return lines.join("\n") || "No pending releases.";
 }
