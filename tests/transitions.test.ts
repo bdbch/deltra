@@ -33,3 +33,12 @@ test("reject stable releases that would pin an unchanged prerelease", () => {
     expect(result.status).toBe(1);
   }
 });
+test("adopt an existing channel counter before switching channels", () => {
+  const { root, write } = project({
+    "package.json": { name: "example", version: "3.0.0-alpha.53" },
+    "deltra.yaml": { prerelease: "beta" },
+  });
+  expect(cli(root, "version").status).toBe(0);
+  write("deltra.yaml", { prerelease: "alpha" });
+  expect(prepare(root).plan.releases[0]?.newVersion).toBe("3.0.0-alpha.54");
+});

@@ -1,3 +1,4 @@
+import { channelCounters } from "./channelCounters.js";
 import type { Intent } from "../deltrafiles/parseIntent.js";
 import type { Lifecycle } from "./lifecycle.js";
 import { resolveTargets } from "./resolveTargets.js";
@@ -35,7 +36,7 @@ export function plan<T extends string>(
     );
     const history = [...(prior?.entries ?? []), ...entries];
     if (channel) {
-      const counters = prior?.target === target.target ? prior.counters : {};
+      const counters = channelCounters(item, target.target);
       next.set(name, {
         version: target.version,
         baseline: prior?.baseline ?? version,

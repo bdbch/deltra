@@ -1,4 +1,5 @@
-import { inc, prerelease, rsort, valid } from "semver";
+import { channelCounters } from "./channelCounters.js";
+import { inc, rsort, valid } from "semver";
 import type { Bump } from "../deltrafiles/parseIntent.js";
 import type { Lifecycle } from "./lifecycle.js";
 
@@ -21,14 +22,8 @@ export function nextVersion(members: Candidate[], active: Candidate[]) {
   const channel = active[0]!.channel;
   if (!channel) return { target, version: target };
   const counters = members.map((p) => {
-    if (p.previous?.target === target)
-      return Object.hasOwn(p.previous.counters, channel) ? p.previous.counters[channel]! : -1;
-    const pre = prerelease(p.version);
-    return p.version.startsWith(target + "-") &&
-      typeof pre?.at(-1) === "number" &&
-      pre.slice(0, -1).join(".") === channel
-      ? Number(pre.at(-1))
-      : -1;
+    const counts = channelCounters(p, target);
+    return Object.hasOwn(counts, channel) ? counts[channel]! : -1;
   });
   const counter = Math.max(-1, ...counters) + 1;
   const version = target + "-" + channel + "." + counter;
