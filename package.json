@@ -1,0 +1,35 @@
+{
+  "name": "delt",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Release management for JavaScript and TypeScript projects.",
+  "bin": {
+    "delt": "./dist/cli.js"
+  },
+  "files": [
+    "dist/cli.js"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "bun run --bun src/cli/index.ts",
+    "build": "bun build src/cli/index.ts --target=node --outfile=dist/cli.js",
+    "build:binary": "bun build src/cli/index.ts --compile --outfile=dist/delt",
+    "prepack": "bun run build",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint src tests",
+    "format": "oxfmt --write src tests package.json tsconfig.json README.md .github",
+    "format:check": "oxfmt --check src tests package.json tsconfig.json README.md .github"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.0",
+    "citty": "^0.2.2",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
+    "typescript": "^7.0.2"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "bun@1.4.0"
+}
