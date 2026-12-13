@@ -34,4 +34,4 @@ A new project can initialize and release without custom configuration. A monorep
 
 ## Open decisions
 
-Exact Bumpy/Changesets parity, prerelease edge cases, linked semantics, root changelog collision, formatter runtime/isolation, release-tag recovery and distribution package names require validation. See SPEC and ARCHITECTURE.
+See the [release decisions](decisions.md) for the agreed behavior. Formatter isolation, release-tag recovery and platform support still need validation before distribution.

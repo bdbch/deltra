@@ -4,12 +4,12 @@ Dependency-ordered implementation, not calendar estimates. Build one durable rel
 
 ## Phase 0 — Compatibility and contracts
 
-- [ ]  Inspect actual Bumpy and Changesets formats and algorithms.
-- [ ]  Freeze golden fixtures for independent/fixed/linked, prerelease transitions and dependency propagation.
-- [ ]  Resolve peer/dev dependencies, cycles, mixed channels, empty intents and root changelog collisions.
-- [ ]  Confirm CLI/config naming and npm package availability.
+- [x] Inspect Bumpy and Changesets formats and release planners.
+- [x] Record [reference cases](../tests/compatibility/) for versioning, prereleases and dependency updates.
+- [x] Decide how to handle dependency types, cycles, mixed channels, empty deltfiles and root changelogs.
+- [x] Choose the command, config and package names and check the public npm registry.
 
-Exit: documented decisions and reproducible fixtures; no unsupported parity claims.
+The [decisions](decisions.md) define Delt's behavior where the reference tools differ.
 
 ## Phase 1 — Foundation
 

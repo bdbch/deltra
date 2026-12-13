@@ -91,7 +91,7 @@ Bun für lokale Entwicklung und Tests, tsc für Type Checking, Oxlint und Oxfmt.
 ## Abnahmekriterien
 
 - npm-Package funktioniert unter Node.js und Bun.
-- npx delt und pnpm exec delt starten die CLI ohne plattformspezifische Wrapper.
+- After publication, `npx delt-cli` runs Delt. Local installations expose `pnpm exec delt`.
 - Standalone-Binary läuft ohne separat installierte JS-Runtime.
 - Beide Distributionen erzeugen identische Release-Pläne.
 - Installation mit npm, pnpm, Yarn und Bun testen.
@@ -100,4 +100,4 @@ Bun für lokale Entwicklung und Tests, tsc für Type Checking, Oxlint und Oxfmt.
 
 ## Offene Entscheidungen
 
-Minimale Node.js-Version, konkrete Bun-Targets, Binary-Größe und Startzeit, externe Formatter-Auflösung, Plugin-Isolation und npm-Paketname. Die Implementierung in TypeScript mit Bun und die zwei Distributionswege sind entschieden; konkrete Library-Auswahl und Plattformmatrix bleiben zu validieren.
+Validate the Bun targets, binary size, startup time, external formatter resolution and plugin isolation before distribution. The JavaScript build targets Node.js 22 or newer.

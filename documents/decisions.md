@@ -79,3 +79,53 @@ the release and report the affected package, dependency, range and version.
 The [reference tests](../tests/compatibility/mixedChannels.test.ts) show how
 Changesets and Bumpy handle a single channel per run. Delt resolves channels
 separately so stable, alpha and beta packages can ship together.
+
+## Phase 0 defaults
+
+Accepted on 2026-12-13.
+
+### Package and command names
+
+Use `delt-cli` for the npm package and `delt` for the executable. The public
+npm registry listed `delt` as a canvas library and returned 404 for
+`delt-cli`. Check again before publishing. The name is not reserved.
+
+Keep the [command names](spec.md#commands) and [YAML keys](spec.md#configuration) in the specification.
+Start with `delt init` and `delt check`. Both work without a config file.
+`init` creates a minimal `delt.yaml` and the `.delt/` directory, preserves
+existing files and supports `--dry-run`. A second run makes no changes.
+
+### Deltfiles and coverage
+
+`delt check` validates the whole project without requiring Git.
+`delt check --since <ref>` also checks coverage against the merge base of
+`<ref>` and HEAD. Include local changes and untracked, non-ignored files.
+Fail if the base cannot be resolved.
+
+Count only new or modified deltfiles in that diff. Each changed, managed
+package needs a bump entry unless the diff adds an empty deltfile.
+An empty deltfile waives coverage for the whole diff, including packages
+without entries in a mixed change. It never cancels explicit bumps or
+suppresses validation errors. Editing an old empty file cannot renew a waiver.
+
+`delt add --empty` writes two lines containing `---` with no entries between
+them. An empty YAML mapping also counts. Reject zero-byte files, missing
+delimiters and malformed YAML. A waiver creates no release or changelog entry.
+
+### Root changelog
+
+Write each changelog path once. In a monorepo, include the root package in
+the dated project changelog when it releases. Give it a package and version
+section alongside the other packages. Merge releases on the same UTC date
+under one heading and preserve earlier entries. A single-package project
+uses one version-based changelog.
+
+### Dependency cycles
+
+Recheck dependents whenever a planned bump increases. Keep the highest bump
+per package and calculate each target from its baseline. Stop when the plan
+no longer changes. A cycle alone never requests a release.
+
+Before publishing, check which versions already exist. If a cycle still
+requires mutually unpublished versions, stop before publishing and list
+the packages and constraints that prevent ordering.
