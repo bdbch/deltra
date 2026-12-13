@@ -1,22 +1,14 @@
 import { prerelease, satisfies, validRange } from "semver";
 import { sections } from "./readProject.js";
 import type { Package, Section } from "./readProject.js";
-import type { Bump } from "../../deltrafiles/parseIntent.js";
-export type Update = {
-  name: string;
-  section: Section;
-  from: string;
-  to: string;
-  type?: Bump;
-  version: string;
-};
+import type { Update } from "../../core/resolveTargets.js";
 
 export function dependencyChanges(
   pkg: Package,
   versions: Map<string, string>,
   byName: Map<string, Package>,
 ) {
-  const edits: Update[] = [];
+  const edits: Update<Section>[] = [];
   for (const section of sections) {
     for (const [name, from] of Object.entries(pkg.data[section] ?? {})) {
       const version = versions.get(name);

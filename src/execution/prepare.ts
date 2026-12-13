@@ -1,3 +1,4 @@
+import { planningPackages } from "../ecosystems/javascript/planningPackages.js";
 import { readFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { readProject } from "../ecosystems/javascript/readProject.js";
@@ -15,5 +16,10 @@ export function prepare(root: string) {
   const stateSource = stat ? readFileSync(path, "utf8") : undefined;
   const state =
     stateSource === undefined ? {} : stateSchema.parse(JSON.parse(stateSource)).packages;
-  return { project, intents, stateSource, plan: plan(project.packages, intents, state) };
+  return {
+    project,
+    intents,
+    stateSource,
+    plan: plan(planningPackages(project.packages), intents, state),
+  };
 }

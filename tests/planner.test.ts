@@ -1,3 +1,4 @@
+import { planningPackages } from "../src/ecosystems/javascript/planningPackages.js";
 import { test, expect } from "bun:test";
 import { project } from "./project.js";
 import { prepare } from "../src/execution/prepare.js";
@@ -24,7 +25,9 @@ test.each([
   expect(Object.fromEntries(prepared.plan.releases.map((r) => [r.name, r.newVersion]))).toEqual(
     expected,
   );
-  expect(plan(prepared.project.packages, prepared.intents)).toEqual(prepared.plan);
+  expect(plan(planningPackages(prepared.project.packages), prepared.intents)).toEqual(
+    prepared.plan,
+  );
 });
 test("stable ranges stay stable while fixed alpha and beta groups release", () => {
   const { root } = project({
@@ -96,4 +99,27 @@ test("an always-update cycle reaches a fixed point", () => {
     },
   });
   expect(prepare(root).plan.releases.map((r) => r.newVersion)).toEqual(["1.0.1", "1.5.0", "2.0.1"]);
+});
+test("planning a long chain visits each dependent a bounded number of times", () => {
+  const { root } = project();
+  const [base] = prepare(root).project.packages;
+  const packages = Array.from({ length: 400 }, (_, i) => ({
+    ...base!,
+    name: "pkg-" + i,
+    data: i ? { dependencies: { ["pkg-" + (i - 1)]: "1.0.0" } } : {},
+  }));
+  let visits = 0;
+  const inputs = planningPackages(packages).map((p) => ({
+    ...p,
+    updatesFor(versions: Map<string, string>) {
+      visits++;
+      return p.updatesFor(versions);
+    },
+  }));
+  const intents = [{ id: "change", summary: "Feature", changes: { "pkg-0": "major" as const } }];
+  const releases = plan(inputs, intents).releases;
+  expect(releases).toHaveLength(packages.length);
+  expect(visits).toBeLessThanOrEqual(2 * packages.length);
+  const reversed = plan(inputs.reverse(), intents).releases;
+  expect(reversed.reverse()).toEqual(releases);
 });
