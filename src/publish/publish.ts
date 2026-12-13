@@ -1,3 +1,4 @@
+import { snapshotLabel } from "../core/snapshotLabel.js";
 import { publishDependencies } from "../ecosystems/javascript/publishDependencies.js";
 import { gt, prerelease, satisfies, valid, validRange } from "semver";
 import type { Project } from "../ecosystems/javascript/readProject.js";
@@ -13,8 +14,8 @@ export async function publish(
 ) {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 32)
     throw new Error("Use --concurrency between 1 and 32.");
-  const snapshots = project.packages.filter((p) => p.version.includes("-snapshot."));
-  if (snapshots.length && new Set(snapshots.map((p) => p.version.split("-snapshot.")[1])).size > 1)
+  const snapshots = project.packages.filter((p) => snapshotLabel(p.version));
+  if (snapshots.length && new Set(snapshots.map((p) => snapshotLabel(p.version))).size > 1)
     throw new Error("Mixed snapshot labels. Use a fresh checkout.");
   const packages = (snapshots.length ? snapshots : project.packages).filter((p) => p.publishable);
   const records = new Map<string, Awaited<ReturnType<Registry["inspect"]>>>();

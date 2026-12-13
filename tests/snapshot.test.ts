@@ -59,3 +59,25 @@ test("an empty snapshot never falls through to a stable publish", () => {
     expect(cli(root, "check").stderr).toContain("reserved");
   }
 });
+test("custom channels ending in snapshot keep their own lifecycle", async () => {
+  const { root } = project({
+    "package.json": { name: "example", version: "1.0.0-dev-snapshot.pr-42.0" },
+    "deltra.yaml": { prerelease: "dev-snapshot.pr-42" },
+  });
+  expect(cli(root, "status").status).toBe(0);
+  expect(cli(root, "publish", "--snapshot", "pr-42", "--dry-run").stderr).toContain(
+    "No publishable snapshot",
+  );
+  const result = await publish(
+    readProject(root),
+    {
+      inspect: async () => ({ versions: [], tags: {}, registry: "local" }),
+      write: async () => {
+        throw Error("write");
+      },
+    },
+    true,
+    1,
+  );
+  expect(result[0]?.tag).toBe("dev-snapshot.pr-42");
+});

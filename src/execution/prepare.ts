@@ -1,3 +1,4 @@
+import { snapshotLabel } from "../core/snapshotLabel.js";
 import { z } from "zod";
 import { FileSet } from "./fileSet.js";
 import { publishDependencies } from "../ecosystems/javascript/publishDependencies.js";
@@ -40,7 +41,7 @@ export function prepare(root: string, snapshot?: string) {
       );
   for (const entry of Object.values(state)) for (const note of entry.entries) released.add(note.id);
   for (const note of intents) released.add(note.id);
-  if (project.packages.some((p) => p.version.includes("-snapshot.")))
+  if (project.packages.some((p) => snapshotLabel(p.version)))
     throw new Error("Use a fresh checkout after publishing a snapshot.");
   if (snapshot !== undefined) {
     if (!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(snapshot))

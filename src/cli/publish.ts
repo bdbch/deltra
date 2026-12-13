@@ -1,3 +1,4 @@
+import { snapshotLabel } from "../core/snapshotLabel.js";
 import { withPublishLock } from "../publish/withPublishLock.js";
 import { planTags } from "../git/planTags.js";
 import { git } from "../git/git.js";
@@ -24,14 +25,12 @@ export const publishCommand = action(
       const project = readProject(root);
       if (
         args.snapshot !== undefined &&
-        !project.packages.some(
-          (p) => p.publishable && p.version.endsWith("-snapshot." + args.snapshot + ".0"),
-        )
+        !project.packages.some((p) => p.publishable && snapshotLabel(p.version) === args.snapshot)
       )
         throw new Error("No publishable snapshot matches this label.");
       if (
         (args.github || args["git-tags"]) &&
-        project.packages.some((p) => p.version.includes("-snapshot."))
+        project.packages.some((p) => snapshotLabel(p.version))
       )
         throw new Error("Publish snapshots without Git tags or GitHub releases.");
       const metadata =
