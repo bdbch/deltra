@@ -1,8 +1,7 @@
 import { defineCommand } from "citty";
 import { z } from "zod";
 import { configSchema } from "../config/configSchema.js";
-import { readConfig } from "../config/readConfig.js";
-import { validateProjectRoot } from "../ecosystems/javascript/validateProjectRoot.js";
+import { readProject } from "../ecosystems/javascript/readProject.js";
 import { validateFlags } from "./validateFlags.js";
 
 const flags = {
@@ -22,9 +21,16 @@ export const check = defineCommand({
         return;
       }
       const root = process.cwd();
-      validateProjectRoot(root);
-      readConfig(root);
-      if (args.json) console.log(JSON.stringify({ ...result, valid: true }));
+      const { warnings } = readProject(root);
+      if (warnings.length && !args.json) console.error(warnings.join("\n"));
+      if (args.json)
+        console.log(
+          JSON.stringify({
+            ...result,
+            valid: true,
+            warnings: warnings.length ? warnings : undefined,
+          }),
+        );
       else console.log("The project root and Deltra configuration are valid.");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

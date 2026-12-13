@@ -1,0 +1,84 @@
+import picomatch from "picomatch";
+import { valid } from "semver";
+import { readConfig } from "../../config/readConfig.js";
+import { discover } from "./discover.js";
+
+export const sections = [
+  "dependencies",
+  "optionalDependencies",
+  "peerDependencies",
+  "devDependencies",
+] as const;
+export type Section = (typeof sections)[number];
+export type Project = ReturnType<typeof readProject>;
+export type Package = Project["packages"][number];
+
+export function readProject(root: string, config = readConfig(root)) {
+  const { rootPackage, children, ...workspace } = discover(root);
+  const include =
+    !workspace.monorepo ||
+    (config.includeRoot ?? !!(rootPackage?.data.name && !rootPackage.data.private));
+  if (include && !rootPackage) throw new Error("Cannot include a root without package.json.");
+  const all = include && rootPackage ? [rootPackage, ...children] : children;
+  const seen = new Set<string>();
+  const candidates = all.map((pkg) => {
+    const { name, version } = pkg.data;
+    if (!name || !/^(@[\w.~+-]+\/)?[\w~][\w.~+-]*$/.test(name))
+      throw new Error("Invalid package name in " + pkg.dir + "/package.json");
+    if (seen.has(name)) throw new Error("Duplicate package: " + name);
+    seen.add(name);
+    return { ...pkg, name, version };
+  });
+  const warnings: string[] = [];
+  function select(patterns: string[], names: string[]) {
+    const matches = new Set<string>();
+    for (const pattern of patterns) {
+      const match = picomatch(pattern, { nonegate: true });
+      const found = names.filter((name) => pattern === name || match(name));
+      if (!found.length) {
+        if (!picomatch.scan(pattern).isGlob) throw new Error("Unknown package: " + pattern);
+        warnings.push("No packages matched " + pattern);
+      }
+      for (const name of found) matches.add(name);
+    }
+    return matches;
+  }
+  const ignored = select(config.ignore, [...seen]);
+  const names = [...seen].filter((n) => !ignored.has(n));
+  const owners = new Map<string, (typeof config.groups)[number]>();
+  for (const group of config.groups) {
+    for (const name of select(group.packages, names)) {
+      const other = owners.get(name);
+      if (other) throw new Error(name + " belongs to both " + other.name + " and " + group.name);
+      owners.set(name, group);
+    }
+  }
+  const packages = candidates
+    .filter((p) => !ignored.has(p.name))
+    .map((p) => {
+      if (!p.version || valid(p.version) !== p.version)
+        throw new Error("Expected a SemVer version for " + p.name);
+      const group = owners.get(p.name);
+      for (const section of sections) {
+        for (const [dep, range] of Object.entries(p.data[section] ?? {})) {
+          if (range.startsWith("workspace:") && !names.includes(dep))
+            throw new Error(p.name + " requires an unmanaged workspace package: " + dep);
+        }
+      }
+      return {
+        ...p,
+        version: p.version,
+        group,
+        channel: group ? group.prerelease : config.prerelease,
+        updates: group?.dependencyUpdates ?? config.dependencyUpdates,
+      };
+    });
+  return {
+    root,
+    ...workspace,
+    packages,
+    config,
+    warnings,
+    ignoredDirs: candidates.filter((p) => ignored.has(p.name)).map((p) => p.dir),
+  };
+}
