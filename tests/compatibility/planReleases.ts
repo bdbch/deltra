@@ -15,13 +15,14 @@ type Options = {
   fixed?: string[][];
   linked?: string[][];
   dependencyUpdates?: "out-of-range" | "always";
+  channel?: string;
 };
 
 /** Run both reference planners with the same manifests and release requests. */
 export function planReleases(
   manifests: Manifest[],
   changes: Parameters<typeof planChangesets>[0],
-  { fixed = [], linked = [], dependencyUpdates = "out-of-range" }: Options = {},
+  { fixed = [], linked = [], dependencyUpdates = "out-of-range", channel }: Options = {},
 ) {
   const packages = manifests.map((packageJson) => ({
     dependencies: {},
@@ -46,15 +47,21 @@ export function planReleases(
         updateInternalDependents: dependencyUpdates,
       },
     },
-    undefined,
+    channel ? { mode: "pre", tag: channel } : undefined,
   );
   const byName = new Map(packages.map((pkg) => [pkg.name, pkg]));
-  const bumpy = planBumpy(changes, byName, new DependencyGraph(byName), {
-    ...DEFAULT_CONFIG,
-    fixed,
-    linked,
-    updateInternalDependencies: dependencyUpdates === "always" ? "patch" : "out-of-range",
-  });
+  const bumpy = planBumpy(
+    changes,
+    byName,
+    new DependencyGraph(byName),
+    {
+      ...DEFAULT_CONFIG,
+      fixed,
+      linked,
+      updateInternalDependencies: dependencyUpdates === "always" ? "patch" : "out-of-range",
+    },
+    { prereleasePreid: channel },
+  );
 
   return { changesets, bumpy };
 }
