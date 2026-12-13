@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { defineCommand, runMain } from "citty";
 import manifest from "../../package.json" with { type: "json" };
+import { add } from "./add.js";
 import { check } from "./check.js";
 import { init } from "./init.js";
 
 const command = defineCommand({
   meta: { name: "deltra", description: manifest.description, version: manifest.version },
-  subCommands: { init, check },
+  subCommands: { init, check, add },
 });
 
 const args = process.argv.slice(2);

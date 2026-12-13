@@ -1,36 +1,15 @@
-import { defineCommand } from "citty";
 import { initializeProject } from "../execution/initializeProject.js";
-import { validateFlags } from "./validateFlags.js";
-
-const flags = {
-  "dry-run": { type: "boolean", description: "Preview changes without writing files." },
-  json: { type: "boolean", description: "Print the result as JSON." },
-} as const;
-
-export const init = defineCommand({
-  meta: { name: "init", description: "Set up Deltra in the current project." },
-  args: flags,
-  run({ args, rawArgs }) {
-    const dryRun = args["dry-run"] ?? false;
-    const result = { schemaVersion: 1, command: "init", dryRun };
-    try {
-      validateFlags(result.command, flags, rawArgs);
-
-      const changes = initializeProject(process.cwd(), dryRun);
-      if (args.json) {
-        console.log(JSON.stringify({ ...result, changes }));
-        return;
-      }
-      if (!changes.length) {
-        console.log("Deltra is already initialized.");
-        return;
-      }
-      console.log(`${dryRun ? "Would create" : "Created"} ${changes.join(" and ")}.`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      if (args.json) console.log(JSON.stringify({ ...result, error: message }));
-      else console.error(message);
-      process.exitCode = 1;
-    }
+import { action, preview } from "./action.js";
+export const init = action(
+  "init",
+  "Set up Deltra in the current project.",
+  { "dry-run": preview },
+  (root, args) => {
+    const dryRun = !!args["dry-run"];
+    const changes = initializeProject(root, dryRun);
+    const message = changes.length
+      ? (dryRun ? "Would create " : "Created ") + changes.join(" and ") + "."
+      : "Deltra is already initialized.";
+    return { message, data: { dryRun, changes } };
   },
-});
+);

@@ -1,0 +1,39 @@
+import type { Project } from "../ecosystems/javascript/readProject.js";
+import { git } from "./git.js";
+export function changedPackages(project: Project, since: string) {
+  const run = (...args: string[]) => git(project.root, ...args);
+  const ref = run("rev-parse", "--verify", "--end-of-options", since + "^{commit}").trim();
+  const base = run("merge-base", ref, "HEAD").trim();
+  const paths = (...args: string[]) =>
+    run(...args)
+      .split("\0")
+      .filter(Boolean);
+  const diff = (filter: string) =>
+    paths(
+      "diff",
+      "--relative",
+      "--no-renames",
+      "--name-only",
+      "-z",
+      "--diff-filter=" + filter,
+      base,
+      "--",
+      ".",
+    );
+  const added = new Set([
+    ...diff("A"),
+    ...paths("ls-files", "--others", "--exclude-standard", "-z", "--", "."),
+  ]);
+  const modified = new Set([...added, ...diff("MT")]);
+  const dirs = [
+    ...project.packages.map(({ name, dir }) => ({ dir, name })),
+    ...project.ignoredDirs.map((dir) => ({ dir, name: "" })),
+  ].sort((a, b) => b.dir.length - a.dir.length);
+  const packages = new Set<string>();
+  for (const path of [...modified, ...diff("D")]) {
+    if (path.startsWith(".deltra/") || path === "deltra.yaml") continue;
+    const owner = dirs.find((p) => p.dir === "." || path.startsWith(p.dir + "/"));
+    if (owner?.name) packages.add(owner.name);
+  }
+  return { added, modified, packages: [...packages].sort() };
+}
