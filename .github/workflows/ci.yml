@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -32,15 +34,50 @@ jobs:
   binary:
     strategy:
       matrix:
-        os: [macos-latest, windows-latest]
+        os:
+          [
+            ubuntu-24.04,
+            ubuntu-24.04-arm,
+            macos-15-intel,
+            macos-latest,
+            windows-latest,
+            windows-11-arm,
+          ]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run build:binary
+      - run: bun run test:distribution npm
+      - name: Smoke test musl in Alpine
+        if: runner.os == 'Linux'
+        run: |
+          arch=x64
+          if [ "$(uname -m)" = aarch64 ]; then arch=arm64; fi
+          bun build src/cli/index.ts --compile --target="bun-linux-$arch-musl" --outfile=dist/deltra-musl
+          docker run --rm -v "$PWD/dist:/dist:ro" alpine:3.22 /dist/deltra-musl --version
+
+  node:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        version: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.version }}
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run build
       - run: bun run build:binary
       - run: bun run test:distribution npm
