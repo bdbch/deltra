@@ -1,6 +1,6 @@
-import { spawnSync } from "node:child_process";
+import { spawnSync } from "cross-spawn";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, posix } from "node:path";
 import { tmpdir } from "node:os";
 import type { Project } from "./readProject.js";
 import type { FileSet } from "../../execution/fileSet.js";
@@ -16,7 +16,7 @@ export function updateLock(project: Project, files: FileSet) {
       "pnpm-workspace.yaml",
       ".npmrc",
       ".yarnrc.yml",
-      ...project.packages.map((p) => join(p.dir, "package.json")),
+      ...project.packages.map((p) => posix.join(p.dir, "package.json")),
       ...project.ignoredDirs.map((d) => join(d, "package.json")),
     ]);
     for (const path of paths) {
