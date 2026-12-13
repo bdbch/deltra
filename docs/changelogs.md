@@ -12,7 +12,7 @@ Write notes for the person upgrading. For a breaking change, show the replacemen
 Replace `getText()` with `toText()`. The new method preserves line breaks.
 ```
 
-## Customize the root entry
+## Customize changelogs and release PRs
 
 To list just the released packages at the root, put this in `deltra.yaml`.
 
@@ -30,10 +30,11 @@ export default {
 };
 ```
 
-Deltra supplies the headings and writes the files. Each method returns a nonempty Markdown string synchronously. Omit a method to keep its default.
+Deltra supplies the headings and writes the changelog files. Each method returns a nonempty Markdown string synchronously. Omit a method to keep its default.
 
-- `formatRoot({ schemaVersion, date, releases })` receives all releases.
-- `formatPackage({ schemaVersion, date, releases, release })` also receives the current package.
+- `formatRoot({ schemaVersion, date, releases })` receives all releases for the root `CHANGELOG.md`.
+- `formatPackage({ schemaVersion, date, releases, release })` receives the current package. The built-in release PR formatter also uses this output.
+- `formatReleasePr({ schemaVersion, date, monorepo, base, branch, releases, edits, consumed })` returns the full Markdown body for `deltra release-pr`. Each item in `releases` also includes `channel`, `publishable`, `group` and its rendered `changelog`.
 
 Each release includes `name`, `oldVersion`, `newVersion`, `entries`, `updates` and `reasons`. A dependency-only release may have no entries. With the npm package installed, import `defineFormatter` from `@deltra/cli/formatter` for type checking. For TypeScript files, use Bun or a Node runtime that supports the syntax you use.
 
@@ -45,4 +46,4 @@ Review the formatter and its dependencies first. It runs with your process permi
 deltra version --allow-formatter
 ```
 
-`release-pr` accepts the same flag. Dry runs skip the module. To inspect the rendered Markdown, run `version` on a disposable branch.
+`release-pr` accepts the same flag. Dry runs skip the module. To inspect rendered changelogs, run `version` on a disposable branch. To preview the built-in release PR body, run `release-pr --dry-run --json`. Deltra only runs `formatReleasePr` when applying with `--allow-formatter`.

@@ -1,3 +1,4 @@
+import { truncatePrBody } from "../changelog/formatReleasePr.js";
 import { git } from "../git/git.js";
 import { z } from "zod";
 export interface Provider {
@@ -47,6 +48,7 @@ export function github(
   }
   return {
     async pull(base, branch, body) {
+      const safeBody = truncatePrBody(body);
       const query = new URLSearchParams({
         base,
         head: repo!.split("/")[0] + ":" + branch,
@@ -55,10 +57,15 @@ export function github(
       const existing = z
         .array(z.object({ number: z.number(), body: z.string().nullable(), html_url: z.string() }))
         .parse(await request("/pulls?" + query))[0];
-      if (existing?.body === body) return existing.html_url;
+      if (existing?.body === safeBody) return existing.html_url;
       const result = existing
-        ? await request("/pulls/" + existing.number, "PATCH", { body })
-        : await request("/pulls", "POST", { base, head: branch, title: "Version packages", body });
+        ? await request("/pulls/" + existing.number, "PATCH", { body: safeBody })
+        : await request("/pulls", "POST", {
+            base,
+            head: branch,
+            title: "Version packages",
+            body: safeBody,
+          });
       return z.object({ html_url: z.string() }).parse(result).html_url;
     },
     async release(tag, body, prerelease, sha) {

@@ -13,9 +13,13 @@ export async function loadFormatter(
   { project, plan }: Prepared,
   dryRun: boolean,
   allowed: boolean,
+  includeReleasePr = false,
 ): Promise<Formatter> {
   const spec = project.config.formatter;
-  if (!spec || !plan.releases.length) return {};
+  const hasWork =
+    plan.releases.length > 0 ||
+    (includeReleasePr && (plan.edits.length > 0 || plan.consumed.length > 0));
+  if (!spec || !hasWork) return {};
   if (dryRun) {
     project.warnings.push("Skipped the custom formatter in dry-run mode.");
     return {};
@@ -36,7 +40,11 @@ export async function loadFormatter(
   }
   const module = await import(url);
   const formatter = module.default ?? module;
-  if (typeof formatter?.formatPackage !== "function" && typeof formatter?.formatRoot !== "function")
-    throw new Error("Expected formatPackage or formatRoot in " + spec);
+  if (
+    typeof formatter?.formatPackage !== "function" &&
+    typeof formatter?.formatRoot !== "function" &&
+    typeof formatter?.formatReleasePr !== "function"
+  )
+    throw new Error("Expected formatPackage, formatRoot or formatReleasePr in " + spec);
   return formatter;
 }
