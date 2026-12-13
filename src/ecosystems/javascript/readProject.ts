@@ -1,3 +1,4 @@
+import { catalog } from "./catalog.js";
 import picomatch from "picomatch";
 import { valid } from "semver";
 import { readConfig } from "../../config/readConfig.js";
@@ -54,6 +55,7 @@ export function readProject(root: string, config = readConfig(root)) {
       owners.set(name, group);
     }
   }
+  let catalogs: ReturnType<typeof catalog> | undefined;
   const packages = candidates
     .filter((p) => !ignored.has(p.name))
     .map((p) => {
@@ -62,6 +64,10 @@ export function readProject(root: string, config = readConfig(root)) {
       const group = owners.get(p.name);
       for (const section of sections) {
         for (const [dep, range] of Object.entries(p.data[section] ?? {})) {
+          if (range.startsWith("catalog:") && names.includes(dep)) {
+            catalogs ??= catalog(root, workspace.tool);
+            p.data[section]![dep] = catalogs.resolve(range, dep);
+          }
           if (range.startsWith("workspace:") && !names.includes(dep))
             throw new Error(p.name + " requires an unmanaged workspace package: " + dep);
         }
@@ -78,6 +84,7 @@ export function readProject(root: string, config = readConfig(root)) {
   return {
     root,
     ...workspace,
+    catalogs,
     packages,
     config,
     warnings,
