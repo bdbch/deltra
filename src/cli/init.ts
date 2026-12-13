@@ -1,5 +1,6 @@
 import { defineCommand } from "citty";
 import { initializeProject } from "../execution/initializeProject.js";
+import { validateFlags } from "./validateFlags.js";
 
 const flags = {
   "dry-run": { type: "boolean", description: "Preview changes without writing files." },
@@ -13,12 +14,7 @@ export const init = defineCommand({
     const dryRun = args["dry-run"] ?? false;
     const result = { schemaVersion: 1, command: "init", dryRun };
     try {
-      const unknown = rawArgs.find(
-        (arg) => !arg.startsWith("--") || !Object.hasOwn(flags, arg.slice(2)),
-      );
-      if (unknown !== undefined) {
-        throw new Error(`Unexpected argument '${unknown}'. Run deltra init --help.`);
-      }
+      validateFlags(result.command, flags, rawArgs);
 
       const changes = initializeProject(process.cwd(), dryRun);
       if (args.json) {

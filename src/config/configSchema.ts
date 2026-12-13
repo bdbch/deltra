@@ -1,0 +1,32 @@
+import { z } from "zod";
+
+const name = z.string().regex(/\S/, "Expected a nonempty name.");
+const identifier = /(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)/.source;
+const channel = z
+  .string()
+  .regex(
+    new RegExp(`^${identifier}(?:\\.${identifier})*$`),
+    "Expected a SemVer prerelease identifier such as alpha or beta.",
+  );
+const overrides = {
+  prerelease: channel.nullable().optional(),
+  dependencyUpdates: z.enum(["out-of-range", "always"]).optional(),
+  publish: z.strictObject({ tag: name }).optional(),
+};
+
+const group = z.strictObject({
+  ...overrides,
+  packages: z.array(name).min(1),
+  versioning: z.enum(["independent", "fixed", "linked"]).default("independent"),
+});
+
+/** Shared input contract for deltra.yaml and the editor schema. */
+export const configSchema = z.strictObject({
+  ...overrides,
+  includeRoot: z.boolean().optional(),
+  groups: z.record(name, group).default({}),
+  ignore: z.array(name).default([]),
+  releases: z
+    .strictObject({ strategy: z.enum(["none", "package", "group", "project"]) })
+    .optional(),
+});

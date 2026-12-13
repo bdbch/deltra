@@ -15,6 +15,21 @@ deltra init
 Deltra creates `deltra.yaml` and the `.deltra/` directory. It preserves
 existing files. Add `--json` to either command for machine-readable output.
 
+## Check the configuration
+
+Run `deltra check` at the project root to validate the root manifest and
+the structure of `deltra.yaml`. A missing or empty config uses the defaults.
+This check does not yet resolve workspace packages or validate Deltrafiles.
+
+```sh
+deltra check --json
+deltra check --schema > deltra.schema.json
+```
+
+To use the generated schema with the YAML language server, add
+`# yaml-language-server: $schema=./deltra.schema.json` at the top of
+`deltra.yaml`.
+
 ## Development
 
 Use the Bun version in `package.json` to install dependencies and run the CLI.

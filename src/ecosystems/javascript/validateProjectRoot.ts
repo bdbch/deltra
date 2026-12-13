@@ -7,7 +7,7 @@ export function validateProjectRoot(root: string): void {
   const manifest = statSync(path, { throwIfNoEntry: false });
   if (!manifest) {
     if (statSync(join(root, "pnpm-workspace.yaml"), { throwIfNoEntry: false })?.isFile()) return;
-    throw new Error("Run deltra init in a directory with package.json or pnpm-workspace.yaml.");
+    throw new Error("Run Deltra in a directory with package.json or pnpm-workspace.yaml.");
   }
   if (!manifest.isFile()) throw new Error("Expected package.json to be a file.");
 
