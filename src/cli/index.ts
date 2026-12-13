@@ -5,6 +5,7 @@ import { status } from "./status.js";
 import { version } from "./version.js";
 import { publishCommand } from "./publish.js";
 import { releasePr } from "./releasePr.js";
+import { migrateCommand } from "./migrate.js";
 import { add } from "./add.js";
 import { check } from "./check.js";
 import { init } from "./init.js";
@@ -13,6 +14,7 @@ const command = defineCommand({
   meta: { name: "deltra", description: manifest.description, version: manifest.version },
   subCommands: {
     init,
+    migrate: migrateCommand,
     check,
     add,
     status,

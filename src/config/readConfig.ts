@@ -4,12 +4,14 @@ import { isScalar, parseDocument } from "yaml";
 import { configSchema } from "./configSchema.js";
 
 /** Resolve group overrides while preserving an explicit null channel for stable releases. */
-export function readConfig(root: string) {
+export function readConfig(root: string, source?: string) {
   const path = join(root, "deltra.yaml");
   const file = lstatSync(path, { throwIfNoEntry: false });
   if (file && !file.isFile()) throw new Error("Expected deltra.yaml to be a regular file.");
 
-  const document = parseDocument(file ? readFileSync(path, "utf8") : "", { stringKeys: true });
+  const document = parseDocument(source ?? (file ? readFileSync(path, "utf8") : ""), {
+    stringKeys: true,
+  });
   const issue = document.errors[0] ?? document.warnings[0];
   if (issue) throw new Error(`deltra.yaml: ${issue.message}`);
 
