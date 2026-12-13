@@ -1,3 +1,4 @@
+import { readConfig } from "../config/readConfig.js";
 import { planningPackages } from "../ecosystems/javascript/planningPackages.js";
 import { readFileSync, lstatSync } from "node:fs";
 import { join } from "node:path";
@@ -8,7 +9,11 @@ import { plan } from "../core/plan.js";
 
 export type Prepared = ReturnType<typeof prepare>;
 export function prepare(root: string) {
-  const project = readProject(root);
+  const configPath = join(root, "deltra.yaml");
+  const configSource = lstatSync(configPath, { throwIfNoEntry: false })?.isFile()
+    ? readFileSync(configPath, "utf8")
+    : undefined;
+  const project = readProject(root, readConfig(root, configSource ?? ""));
   const intents = readIntents(project);
   const path = join(root, ".deltra/state.json");
   const stat = lstatSync(path, { throwIfNoEntry: false });
@@ -26,6 +31,7 @@ export function prepare(root: string) {
     project,
     intents,
     stateSource,
+    configSource,
     plan: plan(planningPackages(project.packages), intents, state),
   };
 }

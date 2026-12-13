@@ -52,6 +52,9 @@ export class FileSet {
     if (expected === null ? actual !== null : !actual?.equals(expected))
       throw new Error("File changed during planning: " + path);
   }
+  verifyInputs() {
+    for (const [path, expected] of this.originals) this.verify(path, expected);
+  }
   apply() {
     const applied: string[] = [];
     const created = new Set<string>();
@@ -71,7 +74,7 @@ export class FileSet {
         if (lstatSync(temp, { throwIfNoEntry: false })) unlinkSync(temp);
       }
     };
-    for (const [path, expected] of this.originals) this.verify(path, expected);
+    this.verifyInputs();
     try {
       for (const [path, data] of this.edits) {
         this.verify(path, this.originals.get(path)!);

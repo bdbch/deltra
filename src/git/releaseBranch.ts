@@ -25,6 +25,7 @@ export function releaseBranch(root: string, base: string, branch: string, files:
     if (!run("show", "-s", "--format=%B", previous).endsWith("\n\n" + marker))
       throw new Error("Refusing to overwrite " + branch + ". Choose another --branch.");
   }
+  files.verifyInputs();
   const dir = mkdtempSync(join(tmpdir(), "deltra-index-"));
   try {
     const index = join(dir, "index");

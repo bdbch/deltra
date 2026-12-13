@@ -8,13 +8,15 @@ import { FileSet } from "./fileSet.js";
 import type { Prepared } from "./prepare.js";
 
 export function versionFiles(
-  { project, intents, plan, stateSource }: Prepared,
+  { project, intents, plan, stateSource, configSource }: Prepared,
   date: string,
   dryRun: boolean,
   formatter: Formatter = {},
 ) {
   const context: FormatContext = { schemaVersion: 1, date, releases: plan.releases };
   const files = new FileSet(project.root);
+  if (files.read("deltra.yaml")?.toString() !== configSource)
+    throw new Error("Configuration changed during planning.");
   const releases = new Map(plan.releases.map((r) => [r.name, r]));
   const edits = new Map(plan.edits.map((e) => [e.name, e.updates]));
   function changelog(path: string, heading: string, body: string) {

@@ -1,7 +1,6 @@
-import { loadFormatter, allowFormatter } from "../changelog/loadFormatter.js";
+import { allowFormatter } from "../changelog/loadFormatter.js";
 import { action, preview } from "./action.js";
-import { prepare } from "../execution/prepare.js";
-import { versionFiles } from "../execution/versionFiles.js";
+import { stageVersion } from "../execution/stageVersion.js";
 import { describePlan } from "./describePlan.js";
 import { releaseBranch } from "../git/releaseBranch.js";
 import { github } from "../providers/github.js";
@@ -19,18 +18,13 @@ export const releasePr = action(
     const dryRun = !!args["dry-run"];
     const base = args.base ?? "main";
     const branch = args.branch ?? "deltra/release";
-    const prepared = prepare(root);
-    const formatter = await loadFormatter(prepared, dryRun, !!args["allow-formatter"]);
-    const { files, lock } = versionFiles(
-      prepared,
-      new Date().toISOString().slice(0, 10),
+    const { files, paths, plan, warnings } = await stageVersion(
+      root,
       dryRun,
-      formatter,
+      !!args["allow-formatter"],
     );
-    const paths = files.paths;
-    if (dryRun && lock) paths.push(lock);
     let url;
-    const summary = describePlan(prepared.plan);
+    const summary = describePlan(plan);
     if (paths.length && !dryRun) {
       const provider = github(root);
       releaseBranch(root, base, branch, files);
@@ -42,8 +36,8 @@ export const releasePr = action(
     }
     return {
       message: [summary, url].filter(Boolean).join("\n"),
-      data: { ...prepared.plan, base, branch, dryRun, paths, url },
-      warnings: prepared.project.warnings,
+      data: { ...plan, base, branch, dryRun, paths, url },
+      warnings,
     };
   },
 );

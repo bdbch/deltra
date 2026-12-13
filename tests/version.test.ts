@@ -103,3 +103,27 @@ test("a stronger request changes the target and resets its counter", () => {
   write(".deltra/b.md", major);
   expect(prepare(root).plan.releases[0]?.newVersion).toBe("2.0.0-alpha.0");
 });
+test("configuration changes invalidate an already staged release", () => {
+  const { root, write } = project({ ".deltra/a.md": major });
+  const { files } = versionFiles(prepare(root), "2026-01-01", false);
+  write("deltra.yaml", "prerelease: alpha");
+  expect(() => files.apply()).toThrow("deltra.yaml");
+  expect(prepare(root).plan.releases[0]?.newVersion).toBe("2.0.0-alpha.0");
+});
+test("a failed lockfile update preserves the manifest and intent", () => {
+  const { root } = project({
+    "package-lock.json": "{}",
+    "package.json": {
+      name: "example",
+      version: "1.0.0",
+      dependencies: { invalid: "no-such-protocol:invalid" },
+    },
+    ".deltra/a.md": major,
+  });
+  const result = cli(root, "version");
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("package-lock.json");
+  expect(readFileSync(join(root, ".deltra/a.md"), "utf8")).toBe(major);
+  expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version).toBe("1.0.0");
+  expect(existsSync(join(root, "CHANGELOG.md"))).toBe(false);
+});
