@@ -13,7 +13,10 @@ export async function publish(
 ) {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 32)
     throw new Error("Use --concurrency between 1 and 32.");
-  const packages = project.packages.filter((p) => p.publishable);
+  const snapshots = project.packages.filter((p) => p.version.includes("-snapshot."));
+  if (snapshots.length && new Set(snapshots.map((p) => p.version.split("-snapshot.")[1])).size > 1)
+    throw new Error("Mixed snapshot labels. Use a fresh checkout.");
+  const packages = (snapshots.length ? snapshots : project.packages).filter((p) => p.publishable);
   const records = new Map<string, Awaited<ReturnType<Registry["inspect"]>>>();
   for (let i = 0; i < packages.length; i += concurrency) {
     await Promise.all(
@@ -23,50 +26,54 @@ export async function publish(
     );
   }
   const byName = new Map(project.packages.map((p) => [p.name, p]));
-  const tasks = packages.map((pkg) => {
-    const { name, version } = pkg;
-    const info = records.get(name)!;
-    const pre = prerelease(version);
-    const derived = pre
-      ? (typeof pre.at(-1) === "number" && pre.length > 1 ? pre.slice(0, -1) : pre).join(".")
-      : "latest";
-    const tag =
-      override ??
-      pkg.group?.publish?.tag ??
-      project.config.publish?.tag ??
-      pkg.data.publishConfig?.tag ??
-      derived;
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(tag) || validRange(tag) || (pre && tag === "latest"))
-      throw new Error("Unsafe dist-tag for " + name + ": " + tag + ". Set publish.tag.");
-    const current = info.tags[tag];
-    const exists = info.versions.includes(version);
-    const newer = current && valid(current) && gt(current, version);
-    if (newer && !exists)
-      throw new Error(name + " would move " + tag + " backwards. Choose a different --tag.");
-    const action = exists
-      ? !current || (!newer && current !== version)
-        ? "tag"
-        : "skip"
-      : "publish";
-    const needs = new Set<string>();
-    if (!exists) {
-      for (const { dep, spec, local, target } of publishDependencies(pkg, byName)) {
-        if (spec.startsWith("workspace:") && project.tool === "npm")
-          throw new Error(
-            "npm cannot publish workspace: ranges. Use a supported workspace manager.",
-          );
-        const published = records.get(dep)!.versions;
-        if (!published.some((v) => satisfies(v, target))) {
-          if (!satisfies(local.version, target))
+  const tasks = await Promise.all(
+    packages.map(async (pkg) => {
+      const { name, version } = pkg;
+      const info = records.get(name)!;
+      const pre = prerelease(version);
+      const derived = pre
+        ? (typeof pre.at(-1) === "number" && pre.length > 1 ? pre.slice(0, -1) : pre).join(".")
+        : "latest";
+      const tag =
+        override ??
+        (snapshots.length ? "snapshot" : undefined) ??
+        pkg.group?.publish?.tag ??
+        project.config.publish?.tag ??
+        pkg.data.publishConfig?.tag ??
+        derived;
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(tag) || validRange(tag) || (pre && tag === "latest"))
+        throw new Error("Unsafe dist-tag for " + name + ": " + tag + ". Set publish.tag.");
+      const current = info.tags[tag];
+      const exists = info.versions.includes(version);
+      const newer = current && valid(current) && gt(current, version);
+      if (newer && !exists)
+        throw new Error(name + " would move " + tag + " backwards. Choose a different --tag.");
+      const action = exists
+        ? !current || (!newer && current !== version)
+          ? "tag"
+          : "skip"
+        : "publish";
+      const needs = new Set<string>();
+      if (!exists) {
+        for (const { dep, spec, local, target } of publishDependencies(pkg, byName)) {
+          if (spec.startsWith("workspace:") && project.tool === "npm")
             throw new Error(
-              name + " needs " + dep + " " + spec + " but no matching version is available.",
+              "npm cannot publish workspace: ranges. Use a supported workspace manager.",
             );
-          needs.add(dep);
+          if (!records.has(dep)) records.set(dep, await registry.inspect(local));
+          const published = records.get(dep)!.versions;
+          if (!published.some((v) => satisfies(v, target))) {
+            if (!satisfies(local.version, target))
+              throw new Error(
+                name + " needs " + dep + " " + spec + " but no matching version is available.",
+              );
+            needs.add(dep);
+          }
         }
       }
-    }
-    return { pkg, name, version, registry: info.registry, tag, action, needs };
-  });
+      return { pkg, name, version, registry: info.registry, tag, action, needs };
+    }),
+  );
   const remaining = tasks.filter((t) => t.action !== "skip");
   const batches = [];
   const done = new Set<string>();

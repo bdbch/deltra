@@ -19,6 +19,11 @@ export const publishCommand = action(
   async (root, args) => {
     const project = readProject(root);
     const dryRun = !!args["dry-run"];
+    if (
+      (args.github || args["git-tags"]) &&
+      project.packages.some((p) => p.version.includes("-snapshot."))
+    )
+      throw new Error("Publish snapshots without Git tags or GitHub releases.");
     const metadata = args.github || args["git-tags"] ? planTags(project, !!args.github) : undefined;
     const provider = !dryRun && metadata?.releases.length ? github(root) : undefined;
     const packages = await publish(

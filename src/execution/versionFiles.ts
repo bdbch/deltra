@@ -8,7 +8,16 @@ import { FileSet } from "./fileSet.js";
 import type { Prepared } from "./prepare.js";
 
 export function versionFiles(
-  { project, intents, plan, stateSource, configSource, receiptSource, released }: Prepared,
+  {
+    project,
+    snapshot,
+    intents,
+    plan,
+    stateSource,
+    configSource,
+    receiptSource,
+    released,
+  }: Prepared,
   date: string,
   dryRun: boolean,
   formatter: Formatter = {},
@@ -33,7 +42,7 @@ export function versionFiles(
     const manifest: typeof pkg.data = JSON.parse(pkg.source);
     if (release) {
       manifest.version = release.newVersion;
-      if (pkg.dir !== "." || !project.monorepo)
+      if (!snapshot && (pkg.dir !== "." || !project.monorepo))
         changelog(
           posix.join(pkg.dir, "CHANGELOG.md"),
           release.newVersion,
@@ -60,7 +69,7 @@ export function versionFiles(
     files.set(path, pkg.source.includes("\r\n") ? text.replaceAll("\n", "\r\n") : text);
   }
   project.catalogs?.stage(files, catalogChanges);
-  if (project.monorepo && releases.size)
+  if (!snapshot && project.monorepo && releases.size)
     changelog(
       "CHANGELOG.md",
       date,
@@ -70,13 +79,14 @@ export function versionFiles(
     );
   const state = ".deltra/state.json";
   if (files.read(state)?.toString() !== stateSource) throw new Error("Prerelease state changed.");
-  if (releases.size)
+  if (!snapshot && releases.size)
     files.set(
       state,
       Object.keys(plan.state.packages).length ? JSON.stringify(plan.state, null, 2) + "\n" : null,
     );
   const lock = project.lock && (releases.size || edits.size) ? project.lock : undefined;
   if (lock && !dryRun) updateLock(project, files);
+  if (snapshot) return { files, lock };
   const receipt = ".deltra/released.json";
   if (files.read(receipt)?.toString() !== receiptSource)
     throw new Error("Release history changed during planning.");

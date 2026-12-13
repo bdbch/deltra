@@ -5,13 +5,18 @@ import { describePlan } from "./describePlan.js";
 export const version = action(
   "version",
   "Apply local versions and changelogs.",
-  { "allow-formatter": allowFormatter, "dry-run": preview },
+  {
+    snapshot: { type: "string", description: "Create a snapshot in a disposable stable checkout." },
+    "allow-formatter": allowFormatter,
+    "dry-run": preview,
+  },
   async (root, args) => {
     const dryRun = !!args["dry-run"];
     const { files, paths, plan, warnings } = await stageVersion(
       root,
       dryRun,
       !!args["allow-formatter"],
+      args.snapshot,
     );
     if (!dryRun) files.apply();
     const message =
