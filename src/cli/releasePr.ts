@@ -1,3 +1,4 @@
+import { loadFormatter, allowFormatter } from "../changelog/loadFormatter.js";
 import { action, preview } from "./action.js";
 import { prepare } from "../execution/prepare.js";
 import { versionFiles } from "../execution/versionFiles.js";
@@ -11,6 +12,7 @@ export const releasePr = action(
   {
     base: { type: "string", description: "Base branch (default main)." },
     branch: { type: "string", description: "Release branch (default deltra/release)." },
+    "allow-formatter": allowFormatter,
     "dry-run": preview,
   },
   async (root, args) => {
@@ -18,7 +20,13 @@ export const releasePr = action(
     const base = args.base ?? "main";
     const branch = args.branch ?? "deltra/release";
     const prepared = prepare(root);
-    const { files, lock } = versionFiles(prepared, new Date().toISOString().slice(0, 10), dryRun);
+    const formatter = await loadFormatter(prepared, dryRun, !!args["allow-formatter"]);
+    const { files, lock } = versionFiles(
+      prepared,
+      new Date().toISOString().slice(0, 10),
+      dryRun,
+      formatter,
+    );
     const paths = files.paths;
     if (dryRun && lock) paths.push(lock);
     let url;

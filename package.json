@@ -7,12 +7,20 @@
     "deltra": "./dist/cli.js"
   },
   "files": [
-    "dist/cli.js"
+    "dist/cli.js",
+    "dist/formatter.js",
+    "dist/formatter.d.ts"
   ],
   "type": "module",
+  "exports": {
+    "./formatter": {
+      "types": "./dist/formatter.d.ts",
+      "import": "./dist/formatter.js"
+    }
+  },
   "scripts": {
     "dev": "bun run --bun src/cli/index.ts",
-    "build": "bun build src/cli/index.ts --target=node --outfile=dist/cli.js",
+    "build": "bun build src/cli/index.ts --target=node --outfile=dist/cli.js && bun build src/changelog/formatter.ts --target=node --outfile=dist/formatter.js && tsc --ignoreConfig --declaration --emitDeclarationOnly --skipLibCheck --outDir dist src/changelog/formatter.ts",
     "build:binary": "bun build src/cli/index.ts --compile --outfile=dist/deltra",
     "prepack": "bun run build",
     "test": "bun test",

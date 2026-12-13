@@ -1,3 +1,4 @@
+import { loadFormatter, allowFormatter } from "../changelog/loadFormatter.js";
 import { action, preview } from "./action.js";
 import { prepare } from "../execution/prepare.js";
 import { versionFiles } from "../execution/versionFiles.js";
@@ -5,11 +6,17 @@ import { describePlan } from "./describePlan.js";
 export const version = action(
   "version",
   "Apply local versions and changelogs.",
-  { "dry-run": preview },
-  (root, args) => {
+  { "allow-formatter": allowFormatter, "dry-run": preview },
+  async (root, args) => {
     const dryRun = !!args["dry-run"];
     const prepared = prepare(root);
-    const { files, lock } = versionFiles(prepared, new Date().toISOString().slice(0, 10), dryRun);
+    const formatter = await loadFormatter(prepared, dryRun, !!args["allow-formatter"]);
+    const { files, lock } = versionFiles(
+      prepared,
+      new Date().toISOString().slice(0, 10),
+      dryRun,
+      formatter,
+    );
     if (!dryRun) files.apply();
     const paths = files.paths;
     if (dryRun && lock) paths.push(lock);

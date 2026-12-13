@@ -1,3 +1,4 @@
+import type { Formatter, FormatContext } from "../changelog/formatter.js";
 import { posix } from "node:path";
 import { formatRoot } from "../changelog/formatRoot.js";
 import { formatPackage } from "../changelog/formatPackage.js";
@@ -10,11 +11,14 @@ export function versionFiles(
   { project, intents, plan, stateSource }: Prepared,
   date: string,
   dryRun: boolean,
+  formatter: Formatter = {},
 ) {
+  const context: FormatContext = { schemaVersion: 1, date, releases: plan.releases };
   const files = new FileSet(project.root);
   const releases = new Map(plan.releases.map((r) => [r.name, r]));
   const edits = new Map(plan.edits.map((e) => [e.name, e.updates]));
   function changelog(path: string, heading: string, body: string) {
+    if (typeof body !== "string" || !body.trim()) throw new Error("Expected Markdown for " + path);
     files.set(path, insertEntry(files.read(path)?.toString() ?? "", heading, body));
   }
   for (const pkg of project.packages) {
@@ -27,14 +31,27 @@ export function versionFiles(
     if (release) {
       manifest.version = release.newVersion;
       if (pkg.dir !== "." || !project.monorepo)
-        changelog(posix.join(pkg.dir, "CHANGELOG.md"), release.newVersion, formatPackage(release));
+        changelog(
+          posix.join(pkg.dir, "CHANGELOG.md"),
+          release.newVersion,
+          formatter.formatPackage
+            ? formatter.formatPackage(structuredClone({ ...context, release }))
+            : formatPackage(release),
+        );
     }
     for (const u of updates ?? []) manifest[u.section]![u.name] = u.to;
     const indent = pkg.source.match(/\n([ \t]+)"/)?.[1] ?? 2;
     const text = JSON.stringify(manifest, null, indent) + "\n";
     files.set(path, pkg.source.includes("\r\n") ? text.replaceAll("\n", "\r\n") : text);
   }
-  if (project.monorepo && releases.size) changelog("CHANGELOG.md", date, formatRoot(plan.releases));
+  if (project.monorepo && releases.size)
+    changelog(
+      "CHANGELOG.md",
+      date,
+      formatter.formatRoot
+        ? formatter.formatRoot(structuredClone(context))
+        : formatRoot(plan.releases),
+    );
   const state = ".deltra/state.json";
   if (files.read(state)?.toString() !== stateSource) throw new Error("Prerelease state changed.");
   if (releases.size)
