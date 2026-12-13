@@ -7,6 +7,7 @@ import type { Registry } from "../src/publish/registry.js";
 import { createServer } from "node:http";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
+import { spawnSync } from "cross-spawn";
 
 test("skip private packages, preview, then retry after a dependency succeeds", async () => {
   const { root } = project({
@@ -166,13 +167,11 @@ test("publish a prerelease to a local registry and reconcile the next run", asyn
   }
 }, 15000);
 
-test("npm cannot pack catalog references from a Bun manifest", async () => {
+test("npm cannot pack catalog references from an npm manifest", async () => {
   const { root } = project({
-    "deltra.yaml": { publish: { tool: "npm" } },
     "package.json": {
       name: "example",
       version: "1.0.0",
-      packageManager: "bun@1.4.0",
       dependencies: { external: "catalog:" },
     },
   });
@@ -186,3 +185,163 @@ test("npm cannot pack catalog references from a Bun manifest", async () => {
   };
   await expect(publish(readProject(root), registry, false, 1)).rejects.toThrow("catalog:");
 });
+
+test("reject provenance on publishers that do not support it and allow package-level opt-out", async () => {
+  const noopRegistry: Registry = {
+    async inspect() {
+      return { versions: [], tags: {}, registry: "local" };
+    },
+    async write() {},
+  };
+  const projectEnabled = project({
+    "deltra.yaml": { publish: { provenance: true } },
+    "package.json": {
+      name: "example",
+      version: "1.0.0",
+      packageManager: "bun@1.4.0",
+    },
+  });
+  await expect(publish(readProject(projectEnabled.root), noopRegistry, false, 1)).rejects.toThrow(
+    "Provenance",
+  );
+  const packageEnabled = project({
+    "package.json": {
+      name: "example",
+      version: "1.0.0",
+      packageManager: "bun@1.4.0",
+      publishConfig: { provenance: true },
+    },
+  });
+  await expect(publish(readProject(packageEnabled.root), noopRegistry, false, 1)).rejects.toThrow(
+    "Provenance",
+  );
+  const packageOptOut = project({
+    "deltra.yaml": { publish: { provenance: true } },
+    "package.json": {
+      name: "example",
+      version: "1.0.0",
+      packageManager: "bun@1.4.0",
+      publishConfig: { provenance: false },
+    },
+  });
+  await expect(
+    publish(readProject(packageOptOut.root), noopRegistry, true, 1),
+  ).resolves.toMatchObject([{ action: "publish" }]);
+});
+
+test("pack workspace and catalog ranges before publishing with npm and surface registry errors", async () => {
+  const docs = new Map<
+    string,
+    {
+      name: string;
+      versions: Record<string, { dependencies?: Record<string, string> }>;
+      "dist-tags": Record<string, string>;
+    }
+  >();
+  let rejectWrites = false;
+  const server = createServer(async (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    const path = decodeURIComponent(req.url!.slice(1));
+    if (req.method === "PUT") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      if (rejectWrites) {
+        res.writeHead(403);
+        res.end(JSON.stringify({ error: "trusted publisher workflow mismatch" }));
+        return;
+      }
+      const data = JSON.parse(body);
+      if (req.url?.includes("/dist-tags/")) {
+        const name = path.slice("-/package/".length).split("/dist-tags/")[0]!;
+        const tag = path.split("/dist-tags/")[1]!;
+        docs.get(name)!["dist-tags"][tag] = data;
+      } else {
+        docs.set(data.name, {
+          name: data.name,
+          versions: data.versions,
+          "dist-tags": data["dist-tags"],
+        });
+      }
+      res.writeHead(201);
+      res.end(JSON.stringify({ ok: true }));
+      return;
+    }
+    const tags = "-/package/";
+    const name = path.startsWith(tags) ? path.slice(tags.length).split("/dist-tags")[0]! : path;
+    const doc = docs.get(name);
+    res.writeHead(doc ? 200 : 404);
+    res.end(
+      JSON.stringify(
+        doc ? (path.startsWith(tags) ? doc["dist-tags"] : doc) : { error: "not found" },
+      ),
+    );
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  try {
+    const host = "127.0.0.1:" + (server.address() as AddressInfo).port;
+    const registry = "http://" + host + "/";
+    const { root } = project({
+      "deltra.yaml": { publish: { tool: "npm" } },
+      "package.json": {
+        private: true,
+        packageManager: "bun@1.4.0",
+        workspaces: { packages: ["packages/*"], catalog: { "@deltra-test/util": "^1.2.0" } },
+      },
+      "packages/core/package.json": {
+        name: "@deltra-test/core",
+        version: "1.2.0",
+        publishConfig: { registry, access: "public" },
+      },
+      "packages/util/package.json": {
+        name: "@deltra-test/util",
+        version: "1.2.0",
+        publishConfig: { registry, access: "public" },
+      },
+      "packages/web/package.json": {
+        name: "@deltra-test/web",
+        version: "1.2.0",
+        publishConfig: { registry, access: "public" },
+        dependencies: { "@deltra-test/core": "workspace:^", "@deltra-test/util": "catalog:" },
+      },
+      ".npmrc":
+        "registry=" +
+        registry +
+        "\n@deltra-test:registry=" +
+        registry +
+        "\n//" +
+        host +
+        "/:_authToken=test-only\nfetch-retries=0\n",
+    });
+    const install = spawnSync("bun", ["install", "--ignore-scripts"], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(install.status, install.stderr).toBe(0);
+    const p = readProject(root);
+    expect(p.tool).toBe("bun");
+    expect(p.publisher).toBe("npm");
+    const release = () => publish(p, nativeRegistry(p), false, 2);
+    expect(await release()).toMatchObject([
+      { name: "@deltra-test/core", action: "publish", tag: "latest" },
+      { name: "@deltra-test/util", action: "publish", tag: "latest" },
+      { name: "@deltra-test/web", action: "publish", tag: "latest" },
+    ]);
+    expect(docs.get("@deltra-test/web")?.versions["1.2.0"]?.dependencies).toEqual({
+      "@deltra-test/core": "^1.2.0",
+      "@deltra-test/util": "^1.2.0",
+    });
+    docs.get("@deltra-test/web")!["dist-tags"] = { next: "1.2.0" };
+    rejectWrites = true;
+    await expect(release()).rejects.toThrow("trusted publisher workflow mismatch");
+    rejectWrites = false;
+    expect(await release()).toMatchObject([
+      { name: "@deltra-test/core", action: "skip" },
+      { name: "@deltra-test/util", action: "skip" },
+      { name: "@deltra-test/web", action: "tag", tag: "latest" },
+    ]);
+    expect(docs.get("@deltra-test/web")?.["dist-tags"]?.latest).toBe("1.2.0");
+  } finally {
+    server.close();
+  }
+}, 20000);

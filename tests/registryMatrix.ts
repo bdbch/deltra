@@ -113,6 +113,17 @@ try {
         ["skip", "skip"],
       );
       assert.equal(uploads.length, 2);
+      if (tool !== "npm") {
+        docs.clear();
+        uploads.length = 0;
+        write("deltra.yaml", "publish:\n  tool: npm\n");
+        const npmProject = readProject(root);
+        assert.equal(npmProject.publisher, "npm");
+        await publish(npmProject, nativeRegistry(npmProject), false, 2);
+        assert.deepEqual(uploads, [core, web]);
+        assert.equal(docs.get(web)?.versions["1.0.0-beta.0"]?.dependencies?.[core], "1.0.0-beta.0");
+        assert.deepEqual(docs.get(web)?.["dist-tags"], { beta: "1.0.0-beta.0" });
+      }
       console.log(tool + " " + version + " passed");
     } finally {
       rmSync(root, { recursive: true, force: true });
