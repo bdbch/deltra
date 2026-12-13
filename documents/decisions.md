@@ -58,3 +58,24 @@ changes the version the dependent package requires.
 The [dependency tests](../tests/compatibility/dependencies.test.ts) compare
 the reference planners. Delt follows Changesets for `workspace:*` and Bumpy
 for incompatible peer major releases.
+
+## Dependency updates preserve release channels
+
+Accepted on 2026-12-13.
+
+Each package keeps its configured channel when a dependency changes.
+An alpha package stays on alpha even if its dependency moves to beta.
+The same rule applies in reverse. For stable dependency releases, apply
+the usual SemVer rules on every channel.
+
+Keep stable packages on compatible stable dependencies unless their declared
+ranges explicitly allow the prerelease. For example, if core moves from
+`2.0.0` to `2.1.0-alpha.0`, a stable extension that depends on `core@^2.0.0`
+keeps its range and needs no release for that change.
+
+If a planned release cannot satisfy a dependency under these rules, block
+the release and report the affected package, dependency, range and version.
+
+The [reference tests](../tests/compatibility/mixedChannels.test.ts) show how
+Changesets and Bumpy handle a single channel per run. Delt resolves channels
+separately so stable, alpha and beta packages can ship together.
