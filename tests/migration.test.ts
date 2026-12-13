@@ -14,6 +14,7 @@ test.each(["changeset", "bumpy"])("import %s once without modifying source or hi
     [dir + (tool === "changeset" ? "/config.json" : "/_config.json")]: {
       fixed: [["example"]],
       other: true,
+      changedFilePatterns: ["src/**"],
     },
     "CHANGELOG.md": "Old",
   });
@@ -23,6 +24,7 @@ test.each(["changeset", "bumpy"])("import %s once without modifying source or hi
   expect(cli(root, "migrate").status).toBe(0);
   expect(readFileSync(join(root, dir, "a.md"), "utf8")).toBe(source);
   expect(readFileSync(join(root, "CHANGELOG.md"), "utf8")).toBe("Old");
+  expect(prepare(root).project.config.changedFilePatterns).toEqual(["src/**"]);
   expect(prepare(root).plan.releases[0]?.newVersion).toBe("1.1.0");
   expect(cli(root, "version").status).toBe(0);
   expect(cli(root, "migrate").status).toBe(0);

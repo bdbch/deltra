@@ -27,6 +27,7 @@ export const configSchema = z.strictObject({
   formatter: name.optional(),
   includeRoot: z.boolean().optional(),
   groups: z.record(name, group).default({}),
+  changedFilePatterns: z.array(name).min(1).optional(),
   ignore: z.array(name).default([]),
   releases: z
     .strictObject({

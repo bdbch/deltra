@@ -2,6 +2,7 @@ import { z } from "zod";
 import { stringify } from "yaml";
 const names = z.array(z.string());
 const settings = z.looseObject({
+  changedFilePatterns: names.optional(),
   ignore: names.optional(),
   fixed: z.array(names).optional(),
   linked: z.array(names).optional(),
@@ -16,9 +17,10 @@ export function convertConfig(source: string, tool: string, warnings: string[]) 
   }
   const config: Record<string, unknown> = {};
   if (Object.keys(groups).length) config.groups = groups;
+  if (input.changedFilePatterns?.length) config.changedFilePatterns = input.changedFilePatterns;
   if (input.ignore?.length) config.ignore = input.ignore;
   for (const key of Object.keys(input)) {
-    if (["$schema", "fixed", "linked", "ignore"].includes(key)) continue;
+    if (["$schema", "fixed", "linked", "ignore", "changedFilePatterns"].includes(key)) continue;
     if (tool === "bumpy" && key === "updateInternalDependencies") {
       if (input[key] === "out-of-range") continue;
       if (input[key] === "patch") {

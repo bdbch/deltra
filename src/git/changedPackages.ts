@@ -1,3 +1,4 @@
+import picomatch from "picomatch";
 import type { Project } from "../ecosystems/javascript/readProject.js";
 import { git } from "./git.js";
 export function changedPackages(project: Project, since: string) {
@@ -30,11 +31,18 @@ export function changedPackages(project: Project, since: string) {
     ...project.packages.map(({ name, dir }) => ({ dir, name })),
     ...project.ignoredDirs.map((dir) => ({ dir, name: "" })),
   ].sort((a, b) => (a.dir === "." ? 1 : b.dir === "." ? -1 : b.dir.length - a.dir.length));
+  const patterns = project.config.changedFilePatterns ?? ["**"];
+  const include = patterns.filter((p) => !p.startsWith("!"));
+  const matches = picomatch(include.length ? include : ["**"], {
+    dot: true,
+    ignore: patterns.filter((p) => p.startsWith("!")).map((p) => p.slice(1)),
+  });
   const packages = new Set<string>();
   for (const path of [...modified, ...diff("D")]) {
     if (path.startsWith(".deltra/") || path === "deltra.yaml") continue;
     const owner = dirs.find((p) => p.dir === "." || path.startsWith(p.dir + "/"));
-    if (owner?.name) packages.add(owner.name);
+    if (owner?.name && matches(owner.dir === "." ? path : path.slice(owner.dir.length + 1)))
+      packages.add(owner.name);
   }
   return { added, modified, packages: [...packages].sort() };
 }
