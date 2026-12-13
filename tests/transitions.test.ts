@@ -30,6 +30,7 @@ test("reject stable releases that would pin an unchanged prerelease", () => {
   for (const cmd of ["check", "status", "version", "release-pr"]) {
     const result = cli(root, cmd, ...(cmd === "release-pr" ? ["--dry-run"] : []));
     expect(result.stderr).toContain("web would publish a prerelease dependency on core");
+    expect(result.stderr).toContain("workspace:^ resolves to 2.0.0-alpha.0");
     expect(result.status).toBe(1);
   }
 });

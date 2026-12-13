@@ -19,7 +19,16 @@ export function publishDependencies(
       const version = versions.get(dep) ?? local.version;
       const shorthand = /^workspace:[*^~]$/.test(spec);
       if (shorthand && stable && prerelease(version))
-        throw new Error(pkg.name + " would publish a prerelease dependency on " + dep);
+        throw new Error(
+          pkg.name +
+            " would publish a prerelease dependency on " +
+            dep +
+            " (" +
+            spec +
+            " resolves to " +
+            version +
+            ")",
+        );
       dependencies.push({
         dep,
         spec,
