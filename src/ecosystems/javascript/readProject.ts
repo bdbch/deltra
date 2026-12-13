@@ -49,7 +49,14 @@ export function readProject(root: string, config = readConfig(root)) {
   const excluded = select(config.publish?.exclude ?? [], names);
   const owners = new Map<string, (typeof config.groups)[number]>();
   for (const group of config.groups) {
-    for (const name of select(group.packages, names)) {
+    const includePatterns = group.packages.filter((p) => !p.startsWith("!"));
+    if (!includePatterns.length)
+      throw new Error("Group " + group.name + " needs a positive package pattern.");
+    const negatives = group.packages
+      .filter((p) => p.startsWith("!"))
+      .map((p) => picomatch(p.slice(1), { nonegate: true }));
+    for (const name of select(includePatterns, names)) {
+      if (negatives.some((match) => match(name))) continue;
       const other = owners.get(name);
       if (other) throw new Error(name + " belongs to both " + other.name + " and " + group.name);
       owners.set(name, group);

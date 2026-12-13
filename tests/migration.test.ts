@@ -77,3 +77,14 @@ test("respect Bumpy scope wildcards, exact overrides and manifest precedence", (
   write("package.json", { name: "@demo/web", version: "1.0.0", bumpy: { skipNpmPublish: true } });
   expect(preview().status).toBe(1);
 });
+test("keep Changesets exclusions within a fixed group", () => {
+  const { root } = project({
+    "package.json": { private: true, workspaces: ["*"] },
+    "core/package.json": { name: "@demo/core", version: "1.0.0" },
+    "api/package.json": { name: "@demo/api", version: "1.0.0" },
+    ".changeset/config.json": { fixed: [["@demo/*", "!@demo/api", "!@demo/legacy"]] },
+    ".changeset/a.md": "---\n'@demo/core': minor\n---\nAPI.",
+  });
+  expect(cli(root, "migrate").status).toBe(0);
+  expect(prepare(root).plan.releases.map((r) => r.name)).toEqual(["@demo/core"]);
+});

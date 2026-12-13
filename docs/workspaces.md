@@ -17,7 +17,7 @@ groups:
     prerelease: beta
 ```
 
-Patterns match package names. An unknown exact name or overlapping groups fail validation. An unmatched glob generates a warning. Ungrouped packages use the project defaults.
+Patterns match package names. In a group, use `["@acme/*", "!@acme/preview"]` to leave one package out. It can still release independently. An unknown exact name or overlapping groups fail validation. An unmatched glob generates a warning. Ungrouped packages use the project defaults.
 
 In a monorepo, Deltra includes a named, non-private root by default. Private members can receive versions but never publish. Use `ignore` to exclude a package entirely. Managed packages cannot use `workspace:` to depend on excluded packages.
 
