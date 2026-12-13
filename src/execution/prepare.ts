@@ -66,6 +66,7 @@ export function prepare(root: string, snapshot?: string) {
   return {
     project,
     snapshot,
+    catalogChanges: project.catalogs?.changes(result),
     intents,
     stateSource,
     configSource,

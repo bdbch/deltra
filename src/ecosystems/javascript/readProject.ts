@@ -73,7 +73,7 @@ export function readProject(root: string, config = readConfig(root)) {
         for (const [dep, range] of Object.entries(p.data[section] ?? {})) {
           if (range.startsWith("catalog:") && names.includes(dep)) {
             catalogs ??= catalog(root, workspace.tool);
-            p.data[section]![dep] = catalogs.resolve(range, dep);
+            p.data[section]![dep] = catalogs.resolve(range, dep, p.name, section);
           }
           if (range.startsWith("workspace:") && !names.includes(dep))
             throw new Error(p.name + " requires an unmanaged workspace package: " + dep);

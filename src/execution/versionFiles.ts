@@ -11,6 +11,7 @@ export function versionFiles(
   {
     project,
     snapshot,
+    catalogChanges,
     intents,
     plan,
     stateSource,
@@ -32,7 +33,7 @@ export function versionFiles(
     if (typeof body !== "string" || !body.trim()) throw new Error("Expected Markdown for " + path);
     files.set(path, insertEntry(files.read(path)?.toString() ?? "", heading, body));
   }
-  const catalogChanges = new Map<string, Map<string, string>>();
+
   for (const pkg of project.packages) {
     const path = posix.join(pkg.dir, "package.json");
     if (files.read(path)?.toString() !== pkg.source) throw new Error("Manifest changed: " + path);
@@ -54,11 +55,7 @@ export function versionFiles(
     let changed = !!release;
     for (const u of updates ?? []) {
       const spec = manifest[u.section]![u.name]!;
-      if (spec.startsWith("catalog:")) {
-        const changes = catalogChanges.get(spec) ?? new Map<string, string>();
-        changes.set(u.name, u.to);
-        catalogChanges.set(spec, changes);
-      } else {
+      if (!spec.startsWith("catalog:")) {
         manifest[u.section]![u.name] = u.to;
         changed = true;
       }
@@ -68,7 +65,7 @@ export function versionFiles(
     const text = JSON.stringify(manifest, null, indent) + "\n";
     files.set(path, pkg.source.includes("\r\n") ? text.replaceAll("\n", "\r\n") : text);
   }
-  project.catalogs?.stage(files, catalogChanges);
+  if (catalogChanges) project.catalogs?.stage(files, catalogChanges);
   if (!snapshot && project.monorepo && releases.size)
     changelog(
       "CHANGELOG.md",

@@ -39,3 +39,23 @@ test.each(["bun", "pnpm", "yarn"])(
     ).toBe("catalog:");
   },
 );
+test("reject a shared catalog edit that would change a stable consumer behind its back", () => {
+  const { root } = project({
+    "package.json": { private: true },
+    "pnpm-workspace.yaml": { packages: ["packages/*"], catalog: { core: "^1.0.0" } },
+    "packages/core/package.json": { name: "core", version: "1.0.0" },
+    "packages/beta/package.json": {
+      name: "beta",
+      version: "1.0.0",
+      dependencies: { core: "catalog:" },
+    },
+    "packages/stable/package.json": {
+      name: "stable",
+      version: "1.0.0",
+      dependencies: { core: "catalog:default" },
+    },
+    "deltra.yaml": { groups: { beta: { packages: ["core", "beta"], prerelease: "beta" } } },
+    ".deltra/api.md": "---\ncore: minor\nstable: patch\n---\nAPI.",
+  });
+  expect(() => prepare(root)).toThrow("Conflicting ranges for core");
+});
