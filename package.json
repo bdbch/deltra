@@ -1,32 +1,62 @@
 {
-  "name": "delt",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@deltra/cli",
+  "version": "0.1.0-alpha.0",
   "description": "Release management for JavaScript and TypeScript projects.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bdbch/deltra.git"
+  },
   "bin": {
-    "delt": "./dist/cli.js"
+    "deltra": "./dist/cli.js"
   },
   "files": [
-    "dist/cli.js"
+    "docs",
+    "dist/cli.js",
+    "dist/formatter.js",
+    "dist/formatter.d.ts"
   ],
   "type": "module",
+  "exports": {
+    "./formatter": {
+      "types": "./dist/formatter.d.ts",
+      "import": "./dist/formatter.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "dev": "bun run --bun src/cli/index.ts",
-    "build": "bun build src/cli/index.ts --target=node --outfile=dist/cli.js",
-    "build:binary": "bun build src/cli/index.ts --compile --outfile=dist/delt",
+    "build": "bun build src/cli/index.ts --target=node --outfile=dist/cli.js && bun build src/changelog/formatter.ts --target=node --outfile=dist/formatter.js && tsc --ignoreConfig --declaration --emitDeclarationOnly --skipLibCheck --outDir dist src/changelog/formatter.ts",
+    "build:binary": "bun build src/cli/index.ts --compile --outfile=dist/deltra",
     "prepack": "bun run build",
     "test": "bun test",
+    "test:unit": "bun test ./tests/unit/",
+    "benchmark": "bun tests/benchmark.ts",
+    "test:registry": "bun tests/registryMatrix.ts",
+    "test:distribution": "bun tests/distribution.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src tests",
-    "format": "oxfmt --write src tests package.json tsconfig.json README.md .github",
-    "format:check": "oxfmt --check src tests package.json tsconfig.json README.md .github"
+    "format": "oxfmt --write src tests package.json tsconfig.json README.md docs examples .github action.yml",
+    "format:check": "oxfmt --check src tests package.json tsconfig.json README.md docs examples .github action.yml"
   },
   "devDependencies": {
+    "@changesets/assemble-release-plan": "7.1.0",
+    "@clack/prompts": "^1.9.0",
     "@types/bun": "^1.4.0",
+    "@types/picomatch": "^4.0.3",
+    "@types/semver": "^7.8.0",
+    "@varlock/bumpy": "1.19.0",
     "citty": "^0.2.2",
+    "cross-spawn": "^8.0.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
-    "typescript": "^7.0.2"
+    "picomatch": "^4.0.7",
+    "semver": "^7.8.6",
+    "tinyglobby": "^0.2.17",
+    "typescript": "^7.0.2",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=22"

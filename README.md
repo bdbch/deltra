@@ -1,30 +1,30 @@
-# Delt
+# Deltra
 
-Delt is a release management CLI for JavaScript and TypeScript projects.
+Deltra versions JavaScript and TypeScript packages. Commit a short Markdown note with each change. Deltra combines the notes, updates internal dependencies and writes changelogs. Publishing is a separate step.
+
+```sh
+deltra add
+deltra status
+deltra version --dry-run
+```
+
+[Get started](docs/README.md) · [Migrate from Changesets or Bumpy](docs/migration.md) · [Configure workspaces](docs/workspaces.md) · [Publish](docs/publishing.md)
 
 ## Development
 
-Use the Bun version in `package.json` to install dependencies and run the CLI.
-The JavaScript build runs on Node.js 22 or newer and on Bun.
+Use the Bun version in `package.json`. The JavaScript build runs on Node.js 22 or later and on Bun.
 
 ```sh
-bun install
+bun install --frozen-lockfile
 bun run dev --help
 bun test
 bun run typecheck
 bun run lint
 bun run format:check
-```
-
-## Builds
-
-```sh
 bun run build
 node dist/cli.js --version
-
 bun run build:binary
-./dist/delt --version
+./dist/deltra --version
 ```
 
-The JavaScript build is the `delt` entry point in the npm package. The standalone
-build includes Bun and targets the current platform. On Windows, run `dist/delt.exe`.
+Run `bun run test:distribution` to compare release plans from the packed CLI and the standalone executable.

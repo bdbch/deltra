@@ -1,0 +1,53 @@
+name: Deltra
+description: Check release coverage, preview versions or run a release with the installed Deltra CLI.
+inputs:
+  command:
+    description: One of check, status, release-pr or publish.
+    default: check
+  since:
+    description: Git ref for check.
+  base:
+    description: Base branch for release-pr.
+    default: main
+  branch:
+    description: Branch for release-pr.
+    default: deltra/release
+  concurrency:
+    description: Maximum concurrent package uploads.
+    default: "4"
+  dry-run:
+    description: Preview release-pr or publish without writing.
+    default: "true"
+  github:
+    description: Push tags and create GitHub releases when publishing.
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        COMMAND: ${{ inputs.command }}
+        BASE: ${{ inputs.base }}
+        BRANCH: ${{ inputs.branch }}
+        CONCURRENCY: ${{ inputs.concurrency }}
+        SINCE: ${{ inputs.since }}
+        DRY_RUN: ${{ inputs.dry-run }}
+        GITHUB_RELEASES: ${{ inputs.github }}
+      run: |
+        set -e
+        args=("$COMMAND")
+        case "$COMMAND" in
+          check)
+            if [[ -n "$SINCE" ]]; then args+=(--since "$SINCE"); fi ;;
+          status) ;;
+          release-pr|publish)
+            if [[ "$DRY_RUN" != false ]]; then args+=(--dry-run); fi ;;
+          *) echo "Unsupported Deltra command" >&2; exit 1 ;;
+        esac
+        if [[ "$COMMAND" == release-pr ]]; then
+          args+=(--base "$BASE" --branch "$BRANCH")
+        elif [[ "$COMMAND" == publish ]]; then
+          args+=(--concurrency "$CONCURRENCY")
+          if [[ "$GITHUB_RELEASES" == true ]]; then args+=(--github); fi
+        fi
+        ./node_modules/.bin/deltra "${args[@]}"

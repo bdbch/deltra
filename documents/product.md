@@ -1,6 +1,6 @@
 ## Vision
 
-Delt is a fast, predictable release management CLI for JavaScript and TypeScript projects, built in TypeScript with Bun tooling. Inspired primarily by Bumpy and Changesets, with first-class support for complex monorepos.
+Deltra is a fast, predictable release management CLI for JavaScript and TypeScript projects, built in TypeScript with Bun tooling. Inspired primarily by Bumpy and Changesets, with first-class support for complex monorepos.
 
 ## Principles
 
@@ -14,8 +14,8 @@ Delt is a fast, predictable release management CLI for JavaScript and TypeScript
 
 - Discover single packages and npm, pnpm, Yarn and Bun workspaces automatically. Manage private workspace packages without publishing them; support explicit ignores. Private monorepo roots excluded by default, public roots included; includeRoot override.
 - YAML configuration with JSON Schema. Flat, mutually exclusive groups selected by package names or globs; overlap is an error. Independent, fixed and linked versioning.
-- Global prerelease default with group overrides; explicit null means stable. Removing prerelease mode finalizes the current target version without requiring a deltfile.
-- Deltfiles: individual Markdown files with YAML frontmatter, package-to-bump mapping and description. Empty files explicitly signal no release needed. Future native Changesets/Bumpy format support and automatic migration.
+- Global prerelease default with group overrides; explicit null means stable. Removing prerelease mode finalizes the current target version without requiring a deltrafile.
+- Deltrafiles: individual Markdown files with YAML frontmatter, package-to-bump mapping and description. Empty files explicitly signal no release needed. Future native Changesets/Bumpy format support and automatic migration.
 - Internal dependency propagation defaults to out-of-range; always is configurable globally and per group. Transitive updates and workspace protocols.
 - Root changelog grouped by date for monorepos; single-package and per-package changelogs grouped by version, without redundant package headings. Two built-in TypeScript formatters plus custom JS/TS formatter API.
 - CLI: init, add, status, check, version, publish, release-pr, migrate. Interactive search and Git-based preselection, group selection, noninteractive flags, JSON output, dry runs and explanations.
@@ -34,4 +34,4 @@ A new project can initialize and release without custom configuration. A monorep
 
 ## Open decisions
 
-Exact Bumpy/Changesets parity, prerelease edge cases, linked semantics, root changelog collision, formatter runtime/isolation, release-tag recovery and distribution package names require validation. See SPEC and ARCHITECTURE.
+See the [release decisions](decisions.md) for the agreed behavior. Formatter isolation, release-tag recovery and platform support still need validation before distribution.

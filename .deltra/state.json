@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "packages": {
+    "@deltra/cli": {
+      "version": "0.1.0-alpha.0",
+      "baseline": "0.0.0",
+      "target": "0.1.0",
+      "channel": "alpha",
+      "counters": {
+        "alpha": 0
+      },
+      "entries": [
+        {
+          "id": "first-alpha.md",
+          "summary": "Preview and apply JavaScript workspace releases with independent, fixed or linked packages. Each group can follow its own prerelease channel.",
+          "type": "minor"
+        }
+      ]
+    }
+  }
+}

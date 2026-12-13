@@ -1,6 +1,6 @@
 ## Status
 
-Product decisions are agreed; detailed algorithms below are proposed implementation contracts pending compatibility tests against Bumpy and Changesets. SemVer is mandatory.
+Use SemVer. The [release decisions](decisions.md) define how Deltra handles cases where the reference tools differ.
 
 ## Configuration
 
@@ -27,9 +27,9 @@ releases:
   strategy: group
 ```
 
-Key spellings beyond agreed examples are proposed. Empty YAML is valid. includeRoot omitted uses automatic root policy; false in this example explicitly excludes the monorepo root. Group settings override global settings; missing prerelease inherits, explicit null disables. Reject invalid types, unknown package references and overlapping resolved group membership; unmatched globs should warn (proposed).
+Accept empty YAML. In a monorepo, include a public root and exclude a private root unless `includeRoot` overrides the default. Group settings override global settings. An omitted `prerelease` inherits the global value. Explicit `null` selects stable releases. Reject unknown keys, invalid types, unknown package names and overlapping groups. Warn when a glob matches no packages.
 
-## Discovery and deltfiles
+## Discovery and deltrafiles
 
 Discover workspace manifests and package manager; reject duplicate names. Private packages remain versionable except ignored root by default. Ignored packages are not released; detect unsafe dependencies on them.
 
@@ -42,16 +42,16 @@ Discover workspace manifests and package manager; reject duplicate names. Privat
 Add custom editor events.
 ```
 
-Store individual files in .delt/*.md. Empty frontmatter represents intentional no-release. Validate package names and bump values. Aggregate multiple intents by maximum bump, not addition. Consume processed files only after successful version application; prerelease history must remain available until finalization. Exact retention policy pending parity tests.
+Store individual files in `.deltra/*.md`. Validate package names and bump values. Require a description for nonempty releases. Apply the highest bump per package. Consume files only after successful versioning. Retain prerelease entries until finalization and track processed IDs in `.deltra/state.json` to avoid applying them twice. See [empty deltrafiles and coverage](decisions.md#deltrafiles-and-coverage).
 
 ## Versioning
 
-Independent: apply each package's highest requested bump. Fixed: align all members to a common target and release together. Linked: only affected members release at a shared target; unchanged members stay unchanged. Proposed target calculation uses highest applicable current/base version and highest requested bump; verify exact behavior against reference tools before freezing.
+Independent packages use their own highest requested bump. Fixed groups release all members together. [Linked groups](decisions.md#linked-groups-share-a-target-version) release only affected members. Both group strategies apply the highest requested bump to the highest version in the group.
 Resolve groups and dependencies iteratively until no further bumps are required. Record all reasons, including direct intent, group alignment, dependency update and prerelease transition. Stable examples: 2.5.0 + patch = 2.5.1; minor = 2.6.0; major = 3.0.0. Respect SemVer 0.x behavior; do not silently invent breaking-change policies.
 
 ## Prereleases
 
-Desired channel in YAML; persisted .delt/state.json if needed for baseline, target and consumed intents. Each independent package or coordinated group has its own lifecycle.
+Desired channel in YAML; persisted .deltra/state.json if needed for baseline, target and consumed intents. Each independent package or coordinated group has its own lifecycle.
 
 | Event | Example |
 | --- | --- |
@@ -59,16 +59,17 @@ Desired channel in YAML; persisted .delt/state.json if needed for baseline, targ
 | New fix | 3.0.0-alpha.1 |
 | Switch channel | 3.0.0-beta.0 |
 | Exit | 3.0.0 |
-| Exit with no new deltfile | 3.0.0-alpha.53 → 3.0.0 |
-| No-op runs must not increment counters. Proposed: retain target unless cumulative intent requires a higher bump from the stable baseline. Verify channel switches, reentry, existing prereleases, new packages, group changes and simultaneous exit plus new intents against reference tools. Channel identifiers must be valid SemVer and valid npm tags or require override. |  |
+| Exit with no new deltrafile | 3.0.0-alpha.53 → 3.0.0 |
+
+A run without changes leaves counters unchanged. Track the stable baseline, target and last counter per target and channel. A new channel starts at zero. Returning to a previous channel continues its counter for that target. Recalculate the target only when a stronger request raises it above the current target. On exit, include new requests before finalizing. Reject invalid SemVer identifiers. Require a tag override if the channel is not a valid npm tag.
 
 ## Dependencies
 
-Default out-of-range: core 2.0.0 → 2.1.0 with dependent ^2.0.0 requires no bump; 3.0.0 requires range update and dependent patch. Always: propagate a patch on each internal release. Preserve stronger explicit bumps. Support workspace:*, workspace:^, workspace:~ and explicit workspace ranges. Use npm-compatible range semantics via the npm semver library. Open: peer dependency policy, dev/optional dependencies, cycles, prerelease range compatibility and stable packages depending on prerelease packages. Never silently publish an incompatible dependency graph.
+Default `out-of-range`: core 2.0.0 to 2.1.0 requires no bump for a dependent on `^2.0.0`. Version 3.0.0 requires a range update and a patch for that dependent. `always` also propagates patches through compatible runtime dependencies. Preserve stronger explicit bumps. Use npm semver for ranges, including `workspace:^`, `workspace:~` and explicit workspace ranges. Follow the [dependency rules](decisions.md#internal-dependency-updates), [channel rules](decisions.md#dependency-updates-preserve-release-channels) and [cycle policy](decisions.md#dependency-cycles).
 
 ## Changelogs
 
-Root monorepo entries grouped by release date, with package/version sections. Package changelogs and single-package root grouped by version. Include relevant deltfile descriptions and dependency updates; avoid duplicate root file writes. Preserve historical content. Proposed: UTC date supplied explicitly to planner; same-day releases merge under one heading. Custom JS/TS formatter receives structured context and returns Markdown; no mutation authority by contract. Isolation and exact API pending. Both Node.js package and Bun-compiled executable must support equivalent formatter behavior; external TypeScript loading requires validation.
+Use the [root changelog rules](decisions.md#root-changelog) with an explicit UTC date. Group workspace package changelogs by version. Include relevant deltrafile descriptions and dependency updates. Custom JS/TS formatters receive structured context and return Markdown. Validate isolation and loading in both distributions before enabling external formatters.
 
 ## Commands
 
@@ -82,7 +83,8 @@ Root monorepo entries grouped by release date, with package/version sections. Pa
 | publish | Query configured registries and publish missing public versions |
 | release-pr | Create/update a release branch and PR using same planner |
 | migrate | Detect Changesets/Bumpy, preview conversion, preserve history |
-| All mutating commands support --dry-run; --json provides machine-readable output, no interactive prompts in CI. Dry runs must not modify files, refs, registries or PRs. Proposed: errors on stderr, nonzero exit on failure, deterministic JSON schema. |  |
+
+All mutating commands support `--dry-run`. Dry runs must leave files, refs, registries and PRs unchanged. Use `--json` for a single JSON result on stdout with `schemaVersion: 1`. Send human diagnostics to stderr. Return a nonzero exit code on failure. Never prompt in CI.
 
 ## Publishing and Git
 
@@ -91,7 +93,7 @@ Default tags vVERSION for single package and PACKAGE@VERSION for monorepos, conf
 
 ## Migration and validation
 
-Auto-detect source tool; prompt on ambiguity or require explicit noninteractive selection. Preserve existing versions/changelogs; report unsupported settings and state. Non-destructive by default. Check changed packages against newly added/modified deltfiles relative to Git base; empty intent can waive release requirement (exact waiver scope pending).
+Detect the source tool automatically. On ambiguity, prompt or require explicit noninteractive selection. Preserve existing versions and changelogs. Report unsupported settings and state. Keep migration non-destructive by default.
 
 ## Acceptance fixtures
 

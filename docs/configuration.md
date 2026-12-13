@@ -1,0 +1,27 @@
+# Configure Deltra
+
+Start with an empty `deltra.yaml` in the workspace root. Add only settings you need.
+
+```yaml
+changedFilePatterns: ["src/**", "package.json", "!**/*.test.ts"]
+publish:
+  exclude: ["@acme/playground"]
+groups:
+  editor:
+    packages: ["@acme/core", "@acme/web"]
+    versioning: fixed
+    prerelease: beta
+    publish:
+      tag: next
+```
+
+- `changedFilePatterns` filters paths relative to each package for `check --since` and `add --since`. Exclusions beginning with `!` win. All files count by default.
+- `ignore` removes matching package names from release management. `publish.exclude` keeps versioning enabled and skips registry uploads, tags and GitHub Releases. A publishing package cannot depend on an excluded version-only package at runtime.
+- `includeRoot` overrides automatic selection of the workspace root.
+- `groups` select packages by name. Each package can belong to one group. See [versioning policies](workspaces.md).
+- `prerelease`, `dependencyUpdates` and `publish.tag` can be set globally or per group. Group values override project values. Set `prerelease: null` to stay stable.
+- `formatter` selects a [changelog formatter](changelogs.md). `releases` controls [GitHub Releases](publishing.md).
+
+## Editor support
+
+Run `deltra check --schema > deltra.schema.json`. Add `# yaml-language-server: $schema=./deltra.schema.json` to the top of `deltra.yaml`.

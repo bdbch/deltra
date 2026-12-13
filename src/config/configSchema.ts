@@ -1,0 +1,42 @@
+import { z } from "zod";
+
+const name = z.string().regex(/\S/, "Expected a nonempty name.");
+const identifier = /(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)/.source;
+const channel = z
+  .string()
+  .refine(
+    (value) => !/^snapshot(?:\.|$)/.test(value),
+    "The snapshot channel is reserved for version --snapshot.",
+  )
+  .regex(
+    new RegExp(`^${identifier}(?:\\.${identifier})*$`),
+    "Expected a SemVer prerelease identifier such as alpha or beta.",
+  );
+const overrides = {
+  prerelease: channel.nullable().optional(),
+  dependencyUpdates: z.enum(["out-of-range", "always"]).optional(),
+  publish: z.strictObject({ tag: name }).optional(),
+};
+
+const group = z.strictObject({
+  ...overrides,
+  packages: z.array(name).min(1),
+  versioning: z.enum(["independent", "fixed", "linked"]).default("independent"),
+});
+
+/** Shared input contract for deltra.yaml and the editor schema. */
+export const configSchema = z.strictObject({
+  ...overrides,
+  publish: z.strictObject({ tag: name.optional(), exclude: z.array(name).optional() }).optional(),
+  formatter: name.optional(),
+  includeRoot: z.boolean().optional(),
+  groups: z.record(name, group).default({}),
+  changedFilePatterns: z.array(name).min(1).optional(),
+  ignore: z.array(name).default([]),
+  releases: z
+    .strictObject({
+      strategy: z.enum(["none", "package", "group", "project"]).optional(),
+      tag: z.string().includes("{version}").optional(),
+    })
+    .optional(),
+});
