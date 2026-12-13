@@ -77,3 +77,20 @@ test("a mixed workspace releases, repeats and finalizes without losing the stabl
   expect(prepare(root).project.packages[1]?.data.dependencies).toEqual({ "@demo/core": "^3.0.0" });
   expect(run("status").releases).toEqual([]);
 });
+
+test("a restored prerelease note cannot advance the counter a second time", () => {
+  const note = "---\nexample: minor\n---\nAdd search.\n";
+  const { root, write } = project({
+    "package.json": { name: "example", version: "1.0.0" },
+    "deltra.yaml": { prerelease: "alpha" },
+    ".deltra/search.md": note,
+  });
+  expect(cli(root, "version").status).toBe(0);
+  write(".deltra/search.md", note);
+  const retry = cli(root, "version", "--json");
+  expect(retry.status).toBe(1);
+  expect(JSON.parse(retry.stdout).error).toContain("search.md was already released");
+  expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version).toBe(
+    "1.1.0-alpha.0",
+  );
+});

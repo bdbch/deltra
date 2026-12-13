@@ -8,6 +8,14 @@ export function plan<T extends string>(
   intents: Intent[],
   state: Record<string, Lifecycle> = {},
 ) {
+  const consumed = new Set(Object.values(state).flatMap((p) => p.entries.map((entry) => entry.id)));
+  for (const intent of intents) {
+    if (consumed.has(intent.id))
+      throw new Error(
+        intent.id +
+          " was already released. Remove the duplicate or give a new note a unique filename.",
+      );
+  }
   const { targets, candidates, versions, next } = resolveTargets(packages, intents, state);
   const releases = [];
   const edits = [];
