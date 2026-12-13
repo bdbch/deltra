@@ -4,6 +4,10 @@ const name = z.string().regex(/\S/, "Expected a nonempty name.");
 const identifier = /(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)/.source;
 const channel = z
   .string()
+  .refine(
+    (value) => !/^snapshot(?:\.|$)/.test(value),
+    "The snapshot channel is reserved for version --snapshot.",
+  )
   .regex(
     new RegExp(`^${identifier}(?:\\.${identifier})*$`),
     "Expected a SemVer prerelease identifier such as alpha or beta.",

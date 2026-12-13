@@ -24,9 +24,9 @@ Use a disposable checkout with stable versions and a pending note. Choose a uniq
 ```sh
 deltra version --snapshot pr-42-abc123 --dry-run
 deltra version --snapshot pr-42-abc123
-deltra publish --dry-run --json
+deltra publish --snapshot pr-42-abc123 --dry-run --json
 ```
 
 A minor change to `1.2.3` becomes `1.3.0-snapshot.pr-42-abc123.0`. Deltra updates manifests and the existing lockfile. It leaves notes, history and changelogs untouched.
 
-Review the package list before running `deltra publish`. While snapshot versions are present, only those packages publish. The default dist-tag is `snapshot`. Git tags and GitHub Releases are disabled. Discard the checkout afterward. Use a fresh checkout for the next run.
+Review the package list before running `deltra publish --snapshot pr-42-abc123`. The label check stops the command if the expected snapshot is missing. While snapshot versions are present, only those packages publish. The default dist-tag is `snapshot`. Git tags and GitHub Releases are disabled. Discard the checkout afterward. Use a fresh checkout for the next run.

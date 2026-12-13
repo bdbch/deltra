@@ -48,3 +48,14 @@ test("version only snapshot packages and preserve notes and changelogs", async (
   expect(cli(root, "version").stderr).toContain("fresh checkout");
   expect(run().status).toBe(1);
 });
+test("an empty snapshot never falls through to a stable publish", () => {
+  const { root, write } = project();
+  expect(cli(root, "version", "--snapshot", "pr-42").stderr).toContain("No publishable changes");
+  expect(cli(root, "publish", "--snapshot", "pr-42", "--dry-run").stderr).toContain(
+    "No publishable snapshot",
+  );
+  for (const prerelease of ["snapshot", "snapshot.foo"]) {
+    write("deltra.yaml", { prerelease });
+    expect(cli(root, "check").stderr).toContain("reserved");
+  }
+});

@@ -53,6 +53,10 @@ export function prepare(root: string, snapshot?: string) {
     : project.packages;
   const result = plan(planningPackages(inputs), intents, state);
   if (snapshot) {
+    if (
+      !result.releases.some((r) => project.packages.some((p) => p.name === r.name && p.publishable))
+    )
+      throw new Error("No publishable changes for this snapshot.");
     result.consumed = [];
     result.state.packages = state;
   }

@@ -12,6 +12,7 @@ export const publishCommand = action(
   "Publish missing public versions.",
   {
     "dry-run": preview,
+    snapshot: { type: "string", description: "Require a snapshot built with this label." },
     "git-tags": { type: "boolean", description: "Push package tags to origin." },
     github: { type: "boolean", description: "Push tags and reconcile GitHub releases." },
     tag: { type: "string", description: "Override the registry dist-tag." },
@@ -21,6 +22,13 @@ export const publishCommand = action(
     const dryRun = !!args["dry-run"];
     const execute = async () => {
       const project = readProject(root);
+      if (
+        args.snapshot !== undefined &&
+        !project.packages.some(
+          (p) => p.publishable && p.version.endsWith("-snapshot." + args.snapshot + ".0"),
+        )
+      )
+        throw new Error("No publishable snapshot matches this label.");
       if (
         (args.github || args["git-tags"]) &&
         project.packages.some((p) => p.version.includes("-snapshot."))
