@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 import { defineCommand, runMain } from "citty";
 import manifest from "../../package.json" with { type: "json" };
+import { init } from "./init.js";
 
 const command = defineCommand({
   meta: { name: "deltra", description: manifest.description, version: manifest.version },
+  subCommands: { init },
 });
 
 const args = process.argv.slice(2);
+// Citty only forwards flags after the command name to subcommands.
+const commandIndex = args.findIndex((arg) => !arg.startsWith("-"));
+if (commandIndex > 0) args.unshift(...args.splice(commandIndex, 1));
 await runMain(command, { rawArgs: args.length > 0 ? args : ["--help"] });

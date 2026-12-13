@@ -2,6 +2,19 @@
 
 Deltra is a release management CLI for JavaScript and TypeScript projects.
 
+## Initialize a project
+
+Run these commands in the directory containing `package.json` or
+`pnpm-workspace.yaml`. For a monorepo, use the workspace root.
+
+```sh
+deltra init --dry-run
+deltra init
+```
+
+Deltra creates `deltra.yaml` and the `.deltra/` directory. It preserves
+existing files. Add `--json` to either command for machine-readable output.
+
 ## Development
 
 Use the Bun version in `package.json` to install dependencies and run the CLI.
