@@ -19,7 +19,7 @@ If Deltra reports stale state, restore the matching manifests and state from the
 
 ## Test a pull request
 
-Use a disposable checkout with stable versions and a pending note. Choose a unique label starting with a letter. Use letters, numbers and hyphens.
+The `snapshot` channel and its dotted subchannels are reserved. Use a disposable checkout with stable versions and a pending note. Choose a unique label starting with a letter. Use letters, numbers and hyphens.
 
 ```sh
 deltra version --snapshot pr-42-abc123 --dry-run

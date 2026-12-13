@@ -19,3 +19,7 @@ Compare the remote tag with the release commit. Retry from the original commit i
 ## A release PR cannot update its branch
 
 Start from a clean checkout of the current remote base. If someone edited the release branch manually, review their commits and choose a new `--branch`. Deltra refuses to replace an unrecognized branch.
+
+## Two packages need different catalog ranges
+
+If a beta package needs a new range while a stable package still needs the old one, put them in separate named catalogs. Run `deltra status` again. Deltra rejects conflicting edits before updating a shared entry.

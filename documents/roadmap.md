@@ -73,11 +73,32 @@ Exit: custom formatter works; migration preserves versions and changelogs; no de
 - [x] Documentation, examples, schema, CI recipes and migration guide.
 - [x] Check dependency propagation on a long chain and document recovery.
 - [x] Measure in-memory planning on chains of 100, 1,000 and 5,000 packages with exact dependency pins.
-- [ ] Review release security before public distribution.
+- [x] Review release security and address the local findings on registry transport, GitHub credentials and aggregate tags.
+- [ ] Verify production permissions, OIDC configuration and package ownership in the release environment.
 
 Exit: public release candidate meets all agreed product requirements; unsupported behavior is documented.
 
+## Local alpha verification
+
+The first local candidate is `0.1.0-alpha.0`. Deltra generated its version, changelog and prerelease state. The alpha remains unpublished.
+
+- Run `bun test` for regression tests, planner comparisons, example projects and simulated GitHub recovery.
+- Run `bun run build` and `bun run build:binary` before `bun run test:distribution`. This installs the tarball with npm, pnpm, Yarn and Bun.
+- Run `bun run test:registry` with those four tools on the path. It uploads scoped prereleases to a loopback server and checks the packed dependency and retry behavior.
+- Run `bun run benchmark` to measure startup, discovery, planning and file writes without lockfiles.
+
+The local builds cover eight targets. Only macOS arm64 and x64 ran locally. The installed package and formatter ran on Node 22, 24 and 26. The release rehearsal covers alpha, beta, RC and stable in disposable workspaces.
+
+## Before public promotion
+
+1. Run the hosted matrix and verify the release branch permissions in a dedicated repository.
+2. Confirm access to the npm scope and configure trusted publishing. Verify the first upload and a retry against the intended registry.
+3. Review the packed contents and checksums for the exact release commit. Confirm that GitHub tags point at that commit.
+4. Promote to beta only after the external checks pass. Exercise the workflow on a real consumer before a release candidate.
+
 ## Later
+
+Snapshot templates, custom publish commands, staged publishing, commit-based note generation and PR comments remain follow-up work.
 
 Additional ecosystem adapters (PHP, Rust), GitLab cloud/self-hosted, Forgejo/Codeberg, Tangled and other providers. Consider additional distribution channels only when useful.
 
