@@ -57,7 +57,7 @@ export async function publish(
         : "publish";
       const needs = new Set<string>();
       if (!exists) {
-        if (project.publisher === "npm") {
+        if (project.tool === "npm") {
           // Catalog resolution changes the in-memory ranges. npm packs the original manifest.
           const manifest: typeof pkg.data = JSON.parse(pkg.source);
           for (const section of sections) {
@@ -67,6 +67,9 @@ export async function publish(
             }
           }
         }
+        const provenance = pkg.data.publishConfig?.provenance ?? project.config.publish?.provenance;
+        if (provenance === true && project.publisher !== "npm" && project.publisher !== "pnpm")
+          throw new Error("Provenance for " + name + " requires publish.tool: npm or pnpm.");
         for (const { dep, spec, local, target } of publishDependencies(pkg, byName)) {
           if (!records.has(dep)) records.set(dep, await registry.inspect(local));
           const published = records.get(dep)!.versions;

@@ -1,10 +1,38 @@
 import { packageManagerEnv } from "../ecosystems/javascript/packageManagerEnv.js";
 import { spawn } from "cross-spawn";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readFileSync } from "node:fs";
+import { stripVTControlCharacters } from "node:util";
 import { valid } from "semver";
 import { z } from "zod";
 import type { Project, Package } from "../ecosystems/javascript/readProject.js";
+
+/** Redact credentials and bound command error output before surfacing it in CI logs. */
+export function sanitizeOutput(text: string, env: NodeJS.ProcessEnv = process.env): string {
+  let clean = stripVTControlCharacters(text).trim();
+  if (!clean) return "";
+  for (const [key, value] of Object.entries(env)) {
+    if (
+      !value ||
+      value.length < 6 ||
+      !/(token|secret|password|_auth)/i.test(key) ||
+      /(url|path|file|type|dir|home|name)$/i.test(key)
+    )
+      continue;
+    clean = clean.replaceAll(value, "[REDACTED]");
+  }
+  clean = clean
+    .replace(/(https?:\/\/)[^/\s@]+@/gi, "$1[REDACTED]@")
+    .replace(/(authorization\s*:\s*(?:bearer|basic)\s+)\S+/gi, "$1[REDACTED]")
+    .replace(/(\bbearer\s+)[A-Za-z0-9._~+/=-]{6,}/gi, "$1[REDACTED]")
+    .replace(/\bnpm_[A-Za-z0-9]{10,}/g, "[REDACTED]")
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,})/g, "[REDACTED]")
+    .replace(/\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, "[REDACTED]")
+    .replace(/((?:_authToken|_auth|npmAuthToken|authToken)\s*[:=]\s*)\S+/gi, "$1[REDACTED]");
+  if (clean.length > 2000) return "...(truncated)\n" + clean.slice(-2000);
+  return clean;
+}
 
 const metadata = z.object({
   versions: z.union([z.array(z.string()), z.string().transform((s) => [s])]),
@@ -25,7 +53,7 @@ export function nativeRegistry(project: Project): Registry {
     cwd = root,
     env: NodeJS.ProcessEnv = packageManagerEnv(),
   ) {
-    return new Promise<{ ok: boolean; output: string }>((resolve, reject) => {
+    return new Promise<{ ok: boolean; output: string; error: string }>((resolve, reject) => {
       const child = spawn(cmd, args, {
         cwd,
         env,
@@ -33,12 +61,18 @@ export function nativeRegistry(project: Project): Registry {
         timeout: 180000,
       });
       let output = "";
+      let error = "";
       child.stdout.on("data", (chunk) => {
         output += chunk;
       });
-      child.stderr.resume();
+      child.stderr.on("data", (chunk) => {
+        error += chunk;
+        if (error.length > 65536) error = error.slice(-65536);
+      });
       child.on("error", () => reject(new Error("Cannot run " + cmd + ".")));
-      child.on("close", (code) => resolve({ ok: code === 0, output: output.trim() }));
+      child.on("close", (code) =>
+        resolve({ ok: code === 0, output: output.trim(), error: error.trim() }),
+      );
     });
   }
   function route(name: string, registry: string) {
@@ -111,39 +145,133 @@ export function nativeRegistry(project: Project): Registry {
       const cwd = join(root, pkg.dir);
       if (readFileSync(join(cwd, "package.json"), "utf8") !== pkg.source)
         throw new Error("Manifest changed: " + pkg.name);
-      const options = ["--tag", tag, "--registry", registry];
-      const commands = {
-        npm: ["publish", "./" + pkg.dir, "--tag", tag, ...route(pkg.name, registry)],
-        pnpm: ["publish", "--no-git-checks", ...options],
-        bun: ["publish", ...options],
-        yarn:
-          project.lock &&
-          readFileSync(join(root, project.lock), "utf8").includes("yarn lockfile v1")
+      if (retag) {
+        const env = packageManagerEnv();
+        const result = await run(
+          "npm",
+          ["dist-tag", "add", pkg.name + "@" + pkg.version, tag, ...route(pkg.name, registry)],
+          root,
+          env,
+        );
+        if (!result.ok) {
+          const detail = sanitizeOutput(result.error || result.output, env);
+          throw new Error(
+            "Could not set the dist-tag for " +
+              pkg.name +
+              "@" +
+              pkg.version +
+              ". Check permissions and rerun deltra publish." +
+              (detail ? "\n" + detail : ""),
+          );
+        }
+        return;
+      }
+      const isYarnV1 =
+        project.tool === "yarn" &&
+        !!project.lock &&
+        readFileSync(join(root, project.lock), "utf8").includes("yarn lockfile v1");
+      const provenance = pkg.data.publishConfig?.provenance ?? project.config.publish?.provenance;
+      const env: NodeJS.ProcessEnv = {
+        ...packageManagerEnv(),
+        npm_config_registry: registry,
+        YARN_NPM_PUBLISH_REGISTRY: registry,
+      };
+      const provenanceFlags =
+        provenance === true
+          ? ["--provenance"]
+          : provenance === false && tool === "npm"
+            ? ["--no-provenance"]
+            : [];
+      if (provenance === false && tool === "pnpm") {
+        delete env.NPM_CONFIG_PROVENANCE;
+        env.npm_config_provenance = "false";
+      }
+      let result: { ok: boolean; output: string; error: string };
+      if (tool === "npm" && project.tool !== "npm") {
+        const packDir = mkdtempSync(join(tmpdir(), "deltra-pack-"));
+        try {
+          const ignoreScripts = /^true$/i.test(
+            env.npm_config_ignore_scripts ?? env.NPM_CONFIG_IGNORE_SCRIPTS ?? "",
+          );
+          const packArgs =
+            project.tool === "pnpm"
+              ? ["pack", "--pack-destination", packDir]
+              : project.tool === "bun"
+                ? [
+                    "pm",
+                    "pack",
+                    "--destination",
+                    packDir,
+                    ...(ignoreScripts ? ["--ignore-scripts"] : []),
+                  ]
+                : isYarnV1
+                  ? ["pack", "--filename", join(packDir, "package.tgz")]
+                  : ["pack", "--out", join(packDir, "package.tgz")];
+          const packed = await run(project.tool, packArgs, cwd, env);
+          if (!packed.ok) {
+            const detail = sanitizeOutput(packed.error || packed.output, env);
+            throw new Error(
+              "Could not pack " +
+                pkg.name +
+                "@" +
+                pkg.version +
+                " with " +
+                project.tool +
+                "." +
+                (detail ? "\n" + detail : ""),
+            );
+          }
+          const archive = readdirSync(packDir).find((file) => file.endsWith(".tgz"));
+          if (!archive)
+            throw new Error(
+              "Could not find packed archive for " + pkg.name + "@" + pkg.version + ".",
+            );
+          result = await run(
+            "npm",
+            [
+              "publish",
+              join(packDir, archive),
+              "--tag",
+              tag,
+              ...provenanceFlags,
+              ...route(pkg.name, registry),
+            ],
+            root,
+            env,
+          );
+        } finally {
+          rmSync(packDir, { recursive: true, force: true });
+        }
+      } else {
+        const options = ["--tag", tag, "--registry", registry];
+        const commands = {
+          npm: [
+            "publish",
+            "./" + pkg.dir,
+            "--tag",
+            tag,
+            ...provenanceFlags,
+            ...route(pkg.name, registry),
+          ],
+          pnpm: ["publish", "--no-git-checks", ...options, ...provenanceFlags],
+          bun: ["publish", ...options],
+          yarn: isYarnV1
             ? ["publish", "--non-interactive", "--new-version", pkg.version, ...options]
             : ["npm", "publish", "--tag", tag],
-      };
-      const result = retag
-        ? await run("npm", [
-            "dist-tag",
-            "add",
-            pkg.name + "@" + pkg.version,
-            tag,
-            ...route(pkg.name, registry),
-          ])
-        : await run(tool, commands[tool], tool === "npm" ? root : cwd, {
-            ...packageManagerEnv(),
-            npm_config_registry: registry,
-            YARN_NPM_PUBLISH_REGISTRY: registry,
-          });
-      if (!result.ok)
+        };
+        result = await run(tool, commands[tool], tool === "npm" ? root : cwd, env);
+      }
+      if (!result.ok) {
+        const detail = sanitizeOutput(result.error || result.output, env);
         throw new Error(
-          "Could not " +
-            (retag ? "set the dist-tag for " : "publish ") +
+          "Could not publish " +
             pkg.name +
             "@" +
             pkg.version +
-            ". Check permissions and rerun deltra publish.",
+            ". Check permissions and rerun deltra publish." +
+            (detail ? "\n" + detail : ""),
         );
+      }
     },
   };
 }

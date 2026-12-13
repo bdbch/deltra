@@ -5,9 +5,9 @@
 ## Before the first upload
 
 1. Check out the commit containing the version changes. Install dependencies, run tests and build the packages.
-2. Install npm for registry lookups and tag updates, even with the standalone binary. Deltra uploads with the project's package manager by default. For npm trusted publishing, set `publish.tool` to `npm` in [deltra.yaml](configuration.md). npm cannot expand `workspace:` or `catalog:` ranges.
+2. Install npm (`>= 11.5.1` for OIDC trusted publishing) for registry lookups and dist-tag repairs, even with the standalone binary. Deltra uploads with the project's package manager by default. For npm trusted publishing across pnpm, Yarn and Bun monorepos, set `publish.tool: npm` in [deltra.yaml](configuration.md). Deltra packs each package with the workspace manager so `workspace:` and `catalog:` ranges resolve to SemVer ranges in the tarball, then uploads the archive with `npm`.
 3. Use HTTPS outside loopback. Configure registry access for both tools. Deltra checks `publishConfig.registry`, then npm's scope registry, then the default registry. Keep native package manager settings consistent with this destination.
-4. Review package contents and access settings. For scoped packages intended for everyone, set `publishConfig.access` to `public`.
+4. Review package contents, access and provenance settings. For scoped packages intended for everyone, set `publishConfig.access` to `public`. To require provenance attestations explicitly, set `publish.provenance: true` in [deltra.yaml](configuration.md), `publishConfig.provenance: true` in `package.json` or `NPM_CONFIG_PROVENANCE=true` (supported with `npm`, directly or via `publish.tool: npm`, and with `pnpm`).
 
 ```sh
 deltra publish --dry-run --json

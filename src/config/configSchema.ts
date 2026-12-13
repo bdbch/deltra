@@ -37,6 +37,7 @@ export const configSchema = z.strictObject({
     .strictObject({
       tool: z.literal("npm").optional(),
       tag: name.optional(),
+      provenance: z.boolean().optional(),
       exclude: z.array(name).optional(),
     })
     .optional(),
