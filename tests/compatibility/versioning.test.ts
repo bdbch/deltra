@@ -1,6 +1,7 @@
 import { assembleReleasePlan as planChangesets } from "@changesets/assemble-release-plan";
 import { assembleReleasePlan as planBumpy, DEFAULT_CONFIG, DependencyGraph } from "@varlock/bumpy";
 import { expect, test } from "bun:test";
+import { config, workspace as changesetsWorkspace } from "./changesets.js";
 
 const versions = { core: "1.2.3", react: "1.4.0", vue: "2.0.0" };
 const members = Object.keys(versions);
@@ -50,29 +51,8 @@ test.each(cases)("$strategy releases with an unchanged highest-version member", 
 
   const changesets = planChangesets(
     structuredClone(changes),
-    {
-      rootDir: "/repo",
-      rootPackage: { dir: "/repo", packageJson: { name: "root", version: "0.0.0", private: true } },
-      tool: { type: "npm" },
-      packages,
-    },
-    {
-      ...groups,
-      access: "public",
-      baseBranch: "main",
-      changedFilePatterns: ["**"],
-      changelog: false,
-      commit: false,
-      format: false,
-      ignore: [],
-      privatePackages: { version: true, tag: false },
-      updateInternalDependencies: "patch",
-      ___experimentalUnsafeOptions_WILL_CHANGE_IN_PATCH: {
-        onlyUpdatePeerDependentsWhenOutOfRange: true,
-        updateInternalDependents: "out-of-range",
-      },
-      snapshot: { useCalculatedVersion: false, prereleaseTemplate: null },
-    },
+    changesetsWorkspace(packages),
+    { ...config, ...groups },
     undefined,
   );
   const workspace = new Map(packages.map((pkg) => [pkg.name, pkg]));
