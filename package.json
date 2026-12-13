@@ -2,6 +2,26 @@
   "name": "@deltra/cli",
   "version": "0.1.0-alpha.0",
   "description": "Release management for JavaScript and TypeScript projects.",
+  "keywords": [
+    "changelog",
+    "changesets",
+    "monorepo",
+    "npm",
+    "publish",
+    "release",
+    "semver",
+    "versioning",
+    "workspaces"
+  ],
+  "homepage": "https://github.com/bdbch/deltra#readme",
+  "bugs": {
+    "url": "https://github.com/bdbch/deltra/issues"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Dominik Biedebach",
+    "url": "https://github.com/bdbch"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bdbch/deltra.git"
@@ -37,8 +57,8 @@
     "test:distribution": "bun tests/distribution.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src tests",
-    "format": "oxfmt --write src tests package.json tsconfig.json README.md docs examples .github action.yml",
-    "format:check": "oxfmt --check src tests package.json tsconfig.json README.md docs examples .github action.yml"
+    "format": "oxfmt --write src tests package.json tsconfig.json README.md CONTRIBUTING.md docs examples .github action.yml",
+    "format:check": "oxfmt --check src tests package.json tsconfig.json README.md CONTRIBUTING.md docs examples .github action.yml"
   },
   "devDependencies": {
     "@changesets/assemble-release-plan": "7.1.0",

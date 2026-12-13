@@ -1,10 +1,12 @@
-# Configure Deltra
+# Configuration
 
-Start with an empty `deltra.yaml` in the workspace root. Add only settings you need.
+Put `deltra.yaml` in your project or workspace root. An empty file works out of the box and versions every package independently. Add only the options you need.
 
 ```yaml
 changedFilePatterns: ["src/**", "package.json", "!**/*.test.ts"]
+ignore: ["@acme/docs"]
 publish:
+  tool: npm
   exclude: ["@acme/playground"]
 releasePr:
   mode: per-target
@@ -14,29 +16,73 @@ releases:
   makeLatest: false
 groups:
   core:
-    packages: ["@acme/core"]
+    packages: ["@acme/*"]
     versioning: fixed
     releases:
       tag: "v{version}"
       makeLatest: true
-  editor:
-    packages: ["@acme/web"]
-    versioning: fixed
+  beta-plugins:
+    packages: ["@acme/plugin-*"]
+    versioning: linked
     prerelease: beta
     publish:
       tag: next
 ```
 
-- `changedFilePatterns` filters paths relative to each package for `check --since` and `add --since`. Exclusions beginning with `!` win. All files count by default.
-- `ignore` removes matching package names from release management. `publish.exclude` keeps versioning enabled and skips registry uploads, tags and GitHub Releases. A publishing package cannot depend on an excluded version-only package at runtime.
-- `includeRoot` overrides automatic selection of the workspace root.
-- `groups` select packages by name. Each package can belong to one group. See [versioning policies](workspaces.md).
-- `prerelease`, `dependencyUpdates` and `publish.tag` can be set globally or per group. Group values override project values. Set `prerelease: null` to stay stable.
-- `releasePr.mode` chooses between `single` (the default: one release PR for the whole repository) and `per-target` (one branch and release PR per affected group or standalone package).
-- Set `publish.tool: npm` at the project level to upload with npm while keeping your workspace manager for versioning and packing. In pnpm, Yarn and Bun workspaces, Deltra packs each package with the workspace manager first so `workspace:` and `catalog:` ranges resolve before `npm publish`. By default, Deltra uses the workspace manager for uploads.
-- Set `publish.provenance` (`true` or `false`) to control npm provenance attestations at the project level. Package-level `publishConfig.provenance` overrides it; when neither is set, Deltra leaves `NPM_CONFIG_PROVENANCE` and npm's default OIDC behavior unchanged. Explicit provenance requires `npm` (directly or via `publish.tool: npm`) or `pnpm`.
-- `formatter` selects a [changelog formatter](changelogs.md). `releases` (and per-group `groups.<name>.releases`) controls [GitHub Releases](publishing.md), including `groupTag`, per-group `tag`, and `makeLatest`.
+## Project options
 
-## Editor support
+| Option                | Default        | Effect                                                                                                                         |
+| --------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `prerelease`          | `null`         | Prerelease channel such as `alpha` or `beta`. Set `null` for stable releases.                                                  |
+| `dependencyUpdates`   | `out-of-range` | `out-of-range` bumps dependents only when a range breaks. `always` bumps dependents on any internal release.                   |
+| `includeRoot`         | auto           | Include or exclude the workspace root package. By default, a named, non-private root is included.                              |
+| `ignore`              | `[]`           | Package names or globs removed from Deltra completely. Managed packages cannot use `workspace:` to depend on ignored packages. |
+| `changedFilePatterns` | all files      | Relative globs counted by `check --since` and `add --since`. Negations (`!`) win.                                              |
+| `formatter`           | built-in       | Path to a [custom changelog and release PR formatter](changelogs.md).                                                          |
 
-Run `deltra check --schema > deltra.schema.json`. Add `# yaml-language-server: $schema=./deltra.schema.json` to the top of `deltra.yaml`.
+## Groups (`groups.<name>`)
+
+Each package can belong to at most one group. Group values override top-level project values. Use `["@acme/*", "!@acme/preview"]` to exclude a package from a glob. See [Workspaces](workspaces.md) for versioning rules.
+
+| Option                | Default               | Effect                                                                                    |
+| --------------------- | --------------------- | ----------------------------------------------------------------------------------------- |
+| `packages`            | required              | Package names or globs in the group. Must include at least one positive pattern.          |
+| `versioning`          | `independent`         | `independent`, `linked`, or `fixed`.                                                      |
+| `prerelease`          | project default       | Channel for this group. Set `null` to keep the group stable when a global channel is set. |
+| `dependencyUpdates`   | project default       | `out-of-range` or `always`.                                                               |
+| `publish.tag`         | project default       | Registry dist-tag for this group.                                                         |
+| `releases.tag`        | `releases.groupTag`   | Git tag template for this group's GitHub Release. Must include `{version}`.               |
+| `releases.makeLatest` | `releases.makeLatest` | `true`, `false`, or `"legacy"`. Always `"false"` for prereleases.                         |
+
+## Publishing (`publish`)
+
+| Option               | Default             | Effect                                                                                                            |
+| -------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `publish.tool`       | workspace manager   | Set `npm` to upload with npm while keeping pnpm, Yarn, or Bun for packing. Recommended for npm OIDC in monorepos. |
+| `publish.tag`        | `latest` or channel | Default npm dist-tag for all packages.                                                                            |
+| `publish.provenance` | unset               | `true` or `false`. Package `publishConfig.provenance` overrides it. Explicit `true` requires `npm` or `pnpm`.     |
+| `publish.exclude`    | `[]`                | Package names or globs that still receive versions and changelogs, but never publish or get tags.                 |
+
+## Release PRs (`releasePr`) and GitHub Releases (`releases`)
+
+| Option                | Default                            | Effect                                                                                                                   |
+| --------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `releasePr.mode`      | `single`                           | `single` opens one PR (`deltra/release`). `per-target` opens one branch and PR per affected group or standalone package. |
+| `releases.strategy`   | `group` or `project`               | `none`, `package`, `group`, or `project`. Defaults to `group` when groups exist, otherwise `project`.                    |
+| `releases.tag`        | `v{version}` or `{name}@{version}` | Package tag template. Must include `{version}` (and `{name}` in a monorepo).                                             |
+| `releases.groupTag`   | hash tag                           | Default group tag template, such as `{group}@{version}`. Requires `fixed` or `linked` versioning.                        |
+| `releases.makeLatest` | `false`                            | Marks GitHub Releases as latest (`true`, `false`, or `"legacy"`). Always `"false"` for prereleases.                      |
+
+## Editor autocomplete
+
+Generate a JSON Schema for `deltra.yaml`:
+
+```sh
+deltra check --schema > deltra.schema.json
+```
+
+Add this comment to the top of `deltra.yaml`:
+
+```yaml
+# yaml-language-server: $schema=./deltra.schema.json
+```

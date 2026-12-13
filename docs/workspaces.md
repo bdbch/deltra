@@ -1,15 +1,15 @@
 # Workspaces
 
-Deltra reads `workspaces` in `package.json` or `packages` in `pnpm-workspace.yaml`. It uses `packageManager` when set, then pnpm workspace metadata or a lockfile, and falls back to npm. Install that package manager before running `version` or `publish`.
+Deltra detects workspaces from `pnpm-workspace.yaml` or `workspaces` in `package.json`. It chooses the package manager from `packageManager`, then pnpm workspace metadata, then the lockfile, falling back to npm.
 
-An empty `deltra.yaml` gives each package its own stable version. Add groups only where packages share a release policy.
+An empty `deltra.yaml` versions every package independently. Add `groups` only for packages that share a version policy or prerelease channel.
 
 ```yaml
 includeRoot: false
 ignore: ["@acme/example-*"]
 groups:
-  editor:
-    packages: ["@acme/core", "@acme/web"]
+  core:
+    packages: ["@acme/*", "!@acme/plugin-*"]
     versioning: fixed
   plugins:
     packages: ["@acme/plugin-*"]
@@ -17,34 +17,35 @@ groups:
     prerelease: beta
 ```
 
-Patterns match package names. In a group, use `["@acme/*", "!@acme/preview"]` to leave one package out. It can still release independently. An unknown exact name or overlapping groups fail validation. An unmatched glob generates a warning. Ungrouped packages use the project defaults.
+- Patterns match package names. Prefix a pattern with `!` to exclude packages from a group.
+- An unknown exact package name or overlapping groups fail validation. An unmatched glob prints a warning.
+- Ungrouped packages use the top-level defaults.
+- Private packages can receive versions and changelogs, but never publish. Use `ignore` to remove a package from Deltra completely, or `publish.exclude` to keep versioning enabled without publishing. Managed packages cannot use `workspace:` to depend on ignored packages.
 
-In a monorepo, Deltra includes a named, non-private root by default. Private members can receive versions but never publish. Use `ignore` to exclude a package entirely. Managed packages cannot use `workspace:` to depend on excluded packages.
+## Versioning policies
 
-## Choose a versioning policy
+Suppose `@acme/core` is at `1.0.0` and `@acme/web` is at `1.4.0`. Only `@acme/core` requests a `patch`, and neither depends on the other.
 
-Suppose `core` is at `1.0.0` and `web` at `1.4.0`. Only `core` requests a patch, and neither depends on the other.
+| `versioning`            | Next `@acme/core` | Next `@acme/web` | When to use                                                       |
+| ----------------------- | ----------------- | ---------------- | ----------------------------------------------------------------- |
+| `independent` (default) | `1.0.1`           | unchanged        | Packages release on their own schedule.                           |
+| `linked`                | `1.4.1`           | unchanged        | Packages stay aligned when changed, but untouched packages wait.  |
+| `fixed`                 | `1.4.1`           | `1.4.1`          | Every package in the group ships the exact same version together. |
 
-| `versioning`            | Next core | Next web  |
-| ----------------------- | --------- | --------- |
-| `independent` (default) | 1.0.1     | unchanged |
-| `linked`                | 1.4.1     | unchanged |
-| `fixed`                 | 1.4.1     | 1.4.1     |
-
-Deltra takes the strongest requested bump once per release target. Linked and fixed groups start from the highest member version.
+Deltra applies the strongest requested bump once per target. `linked` and `fixed` groups always calculate the next version from the highest current version in the group.
 
 ## Internal dependencies
 
-By default, `dependencyUpdates: out-of-range` keeps compatible ranges. If `web` depends on `core` at `^1.0.0`, releasing `core@2.0.0` changes the range to `^2.0.0` and requests a patch for `web`.
+By default (`dependencyUpdates: out-of-range`), Deltra keeps compatible ranges untouched. If `@acme/web` depends on `@acme/core` at `^1.0.0` and `@acme/core` releases `2.0.0`, Deltra updates the range to `^2.0.0` and bumps `@acme/web`.
 
-- Runtime and optional dependencies request a patch.
-- An incompatible peer update across a major version requests a major. Other incompatible peer updates request a patch.
-- Development dependencies can change a manifest without releasing the dependent.
+- **Runtime and optional dependencies:** out-of-range update requests a `patch`.
+- **Peer dependencies:** out-of-range major update requests a `major`; other out-of-range peer updates request a `patch`.
+- **Dev dependencies:** manifest updates without bumping the dependent package.
 
-Set `dependencyUpdates: always` to release dependents even when a runtime, optional or peer range still fits. Compatible ranges stay intact. Deltra treats `workspace:*` as an exact pin and preserves `workspace:^` and `workspace:~` shorthand. Review complex ranges in `status`. An incompatible union can become a single range.
+Set `dependencyUpdates: always` to bump dependents even when their existing range still matches. Deltra treats `workspace:*` as an exact pin and preserves `workspace:^` and `workspace:~` shorthand.
 
 ## Catalogs
 
-For an internal dependency declared as `catalog:` or `catalog:ui`, Deltra reads the shared range from `pnpm-workspace.yaml`, Yarn's `.yarnrc.yml` or Bun's `package.json`. A range update changes the shared entry. The manifest keeps its reference. Review every consumer of that entry, including packages outside the release group.
+For internal dependencies declared as `catalog:` or `catalog:ui`, Deltra reads and updates the shared range in `pnpm-workspace.yaml`, `.yarnrc.yml`, or Bun's `package.json`, keeping the `catalog:` reference in each package manifest.
 
-See [prereleases](prereleases.md) for running different channels in one workspace.
+See [Prereleases and snapshots](prereleases.md) to mix stable and prerelease channels in one workspace.

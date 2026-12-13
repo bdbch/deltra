@@ -1,22 +1,42 @@
-# Install Deltra
+# Installation
 
-In a checkout of Deltra, build the executable with Bun.
+Deltra runs on Node.js 22 or later, on Bun, or as a standalone binary.
+
+## Install in your project
+
+Install `@deltra/cli` as a development dependency at the repository root.
 
 ```sh
-bun install --frozen-lockfile
-bun run build:binary
-export PATH="$PWD/dist:$PATH"
+# pnpm
+pnpm add -D @deltra/cli@alpha
+
+# npm
+npm install -D @deltra/cli@alpha
+
+# yarn
+yarn add -D @deltra/cli@alpha
+
+# bun
+bun add -d @deltra/cli@alpha
 ```
 
-This adds `deltra` to the current shell. On Windows, add the directory containing `dist/deltra.exe` to your path.
+Run commands with your package manager (for example `pnpm deltra status`, `npx --no-install deltra status`, or via `package.json` scripts).
 
-For a project dependency, run `npm pack` in the Deltra checkout. Replace `VERSION` with the version printed by npm. In your project, install the resulting tarball with `npm install -D /path/to/deltra-cli-VERSION.tgz`. Use `npx --no-install deltra` in place of `deltra` in the guides. The package requires Node.js 22 or later or Bun.
+## Standalone binary
 
-## Verify the installation
+Download the archive for your platform from [GitHub Releases](https://github.com/bdbch/deltra/releases), extract `deltra`, and add it to your `PATH`. The standalone binary bundles its runtime and does not require Node.js or Bun.
+
+## Verify
 
 ```sh
 deltra --version
 deltra --help
 ```
 
-The standalone build includes its runtime. Install Git for branch comparisons and tags. For publishing, install npm and your project's package manager. [Try a local release](README.md).
+## Requirements
+
+- **Git** for branch comparisons (`--since`), tags, and `release-pr`.
+- **Your project's package manager** for lockfile updates and workspace packing.
+- **npm** (`>= 11.5.1` for OIDC trusted publishing) for registry lookups, dist-tag repairs, and uploads when `publish.tool: npm` is set.
+
+Next: [run your first release](README.md). To build Deltra from source, see [CONTRIBUTING.md](../CONTRIBUTING.md).

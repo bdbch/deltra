@@ -1,34 +1,134 @@
 # GitHub Actions
 
-Install Deltra as a locked development dependency. Use a read-only job for pull requests. Fetch the full history and compare against the base branch.
+Install `@deltra/cli` as a locked dev dependency so CI runs the exact version you tested locally.
+
+## 1. Require a release note on pull requests
+
+Fetch full history so Deltra can compare the branch against the base branch. Skip `--since` on release PRs because they delete consumed notes.
 
 ```yaml
-- name: Check release notes
-  env:
-    BASE: ${{ github.base_ref }}
-  run: ./node_modules/.bin/deltra check --since "origin/$BASE"
+name: Release notes
+on:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Check release notes
+        if: "!startsWith(github.head_ref, 'deltra/release')"
+        env:
+          BASE: ${{ github.base_ref }}
+        run: ./node_modules/.bin/deltra check --since "origin/$BASE"
+      - name: Check release PR
+        if: startsWith(github.head_ref, 'deltra/release')
+        run: ./node_modules/.bin/deltra check
 ```
 
-For the release PR itself, run `deltra check` without `--since`. It removes processed notes. The repository includes a complete example in `examples/github-actions/check.yml`.
+See [examples/github-actions/check.yml](../examples/github-actions/check.yml) for a minimal PR check workflow.
 
-## Prepare a release PR
+## 2. Open or update release PRs
 
-Use a trusted push to your base branch. Configure a Git author and authenticated Git pushes. Grant that job write access to contents and pull requests. Pass `GITHUB_TOKEN` to the `release-pr` step. Run `deltra release-pr --dry-run` first to inspect the proposed edits.
+Run `deltra release-pr` on pushes to `main`. Allow GitHub Actions to create pull requests in your repository settings (**Settings**, then **Actions**, **General**, **Workflow permissions**).
 
-## Publish from a reviewed commit
+```yaml
+name: Release PR
+on:
+  push:
+    branches: [main]
+concurrency:
+  group: deltra-release-pr
+  cancel-in-progress: false
+jobs:
+  release-pr:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Create or update release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          ./node_modules/.bin/deltra release-pr
+```
 
-Serialize release jobs with a shared concurrency group and disable cancellation of running jobs. Install dependencies, run tests and build before [publishing](publishing.md). Configure registry authentication separately.
+Pass `--mode per-target` (or set `releasePr.mode: per-target` in `deltra.yaml`) to maintain separate release PRs per group or standalone package.
 
-For npm trusted publishing (OIDC) without `NPM_TOKEN`, configure the exact repository, workflow filename and environment at npm, and grant the publishing job `id-token: write`. Install `npm >= 11.5.1` (used for both uploads and `npm dist-tag add` repairs) and set `publish.tool: npm` in [deltra.yaml](configuration.md). In pnpm, Yarn and Bun monorepos, Deltra packs each package with the workspace manager so `workspace:` and `catalog:` ranges resolve to SemVer ranges, then publishes the tarball with `npm` and provenance. If a publish or dist-tag repair fails, Deltra prints sanitized stderr from npm or the package manager.
+## 3. Publish with npm OIDC and GitHub Releases
 
-The composite action runs the installed CLI. Pin the action to a reviewed commit. Set `command` to `check`, `status`, `release-pr` or `publish`. Inputs include `since`, `base`, `branch`, `mode`, `group`, `package`, `concurrency` and `github`. Both write commands default to a preview. Set `dry-run: "false"` only in trusted jobs.
+Serialize publish jobs with `cancel-in-progress: false`. Always install, test, and build before running `deltra publish`.
 
-## How Deltra releases itself
+For npm trusted publishing (OIDC) without `NPM_TOKEN`:
 
-On each push to `main`, [publish.yml](https://github.com/bdbch/deltra/blob/main/.github/workflows/publish.yml) runs the full test suite. When the version is unchanged, `deltra release-pr` collects pending notes into a PR from `deltra/release`. Allow GitHub Actions to create pull requests in the repository settings.
+1. Configure your repository, workflow filename, and environment in npm's trusted publisher settings. Enable both publishing and dist-tag updates so Deltra can repair interrupted runs.
+2. Set `publish.tool: npm` in `deltra.yaml` so Deltra packs workspace packages with pnpm, Yarn, or Bun and uploads tarballs with `npm`.
+3. Grant `id-token: write` and use `npm >= 11.5.1`.
 
-Review the version and changelog, then merge the PR. The workflow checks that the merge commit came from the release branch in this repository. Only then can `deltra publish --github` upload the CLI to npm, push the tag and create the GitHub Release. A separate job attaches the binaries and checksums.
+```yaml
+name: Publish
+on:
+  workflow_dispatch:
+concurrency:
+  group: deltra-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: npm install --global npm@latest
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Publish packages and GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./node_modules/.bin/deltra publish --github
+```
 
-The npm [trusted publisher](https://docs.npmjs.com/trusted-publishers/) uses the `npm` environment and `publish.yml`. Allow both publishing and dist-tag updates so Deltra can repair an interrupted release. Restrict the environment to `main`.
+Trigger this job after a release PR merges to `main`, or run it via `workflow_dispatch` on the merged commit. If a step fails halfway, re-run on the same commit: Deltra skips already published versions and repairs missing tags.
 
-If a step fails, fix the cause and re-run the failed jobs on the original commit. Deltra skips versions already on npm. The upload job keeps matching assets and stops if an existing file has a different checksum.
+## Composite action
+
+You can also run the installed CLI through Deltra's composite action. Pin it to a commit SHA. Write commands (`release-pr`, `publish`) default to `dry-run: "true"`.
+
+| Input         | Default          | Description                                                                       |
+| ------------- | ---------------- | --------------------------------------------------------------------------------- |
+| `command`     | `check`          | `check`, `status`, `release-pr`, or `publish`.                                    |
+| `since`       | unset            | Git ref for `check`.                                                              |
+| `base`        | `main`           | Base branch for `release-pr`.                                                     |
+| `branch`      | `deltra/release` | Release branch (or branch prefix in `per-target` mode).                           |
+| `mode`        | unset            | `single` or `per-target` for `release-pr`.                                        |
+| `group`       | unset            | Scope `release-pr` to one group.                                                  |
+| `package`     | unset            | Scope `release-pr` to one package.                                                |
+| `concurrency` | `4`              | Concurrent uploads for `publish`.                                                 |
+| `github`      | `false`          | Push tags and create GitHub Releases during `publish`.                            |
+| `dry-run`     | `true`           | Preview `release-pr` or `publish` without writing. Set `"false"` in trusted jobs. |

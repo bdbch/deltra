@@ -1,14 +1,12 @@
 # Your first release
 
-Run Deltra at the project root. For a workspace, use the directory that declares the workspaces. Each managed package needs a name and a SemVer version.
+Run Deltra from your project root (or workspace root in a monorepo). Every managed package needs a `name` and a valid SemVer `version` in `package.json`.
 
-Already using Changesets or Bumpy? [Import pending releases](migration.md) before running `init`.
+Already using Changesets or Bumpy? [Migrate existing notes first](migration.md) before running `init`.
 
-[Install Deltra](installation.md) and open your project root.
+## 1. Record a change
 
-## Record a change
-
-For a single package at `1.2.3`, try a patch.
+Start in a project with a package at `1.2.3`:
 
 ```sh
 deltra init
@@ -17,9 +15,11 @@ deltra check
 deltra status
 ```
 
-Expect `1.2.3 -> 1.2.4`. The version in `package.json` is still `1.2.3`. Commit `deltra.yaml` and the new Markdown file in `.deltra/` with your code. Keep `.deltra/released.json` under version control after the first release. Deltra uses these filenames to detect notes restored by a merge.
+`deltra status` prints `1.2.3 -> 1.2.4`. `package.json` is still `1.2.3`.
 
-In a workspace, run `deltra add` to pick packages or pass `--package @acme/core`. You can edit the note before committing. The same note can request different bumps for different packages.
+Commit `deltra.yaml` and the new Markdown file under `.deltra/` with your code. After your first release, also keep `.deltra/released.json` in Git so Deltra can catch notes accidentally restored by a merge.
+
+In a monorepo, run `deltra add` interactively or pass `--package @acme/core` or `--group core`. One note can bump multiple packages at different levels:
 
 ```md
 ---
@@ -30,9 +30,9 @@ In a workspace, run `deltra add` to pick packages or pass `--package @acme/core`
 Allow empty input when creating a document.
 ```
 
-## Apply the release
+## 2. Apply versions and changelogs
 
-Start with a clean working tree so you can review the release separately.
+Start from a clean working tree so the release diff stays separate from feature work:
 
 ```sh
 deltra version --dry-run
@@ -40,20 +40,22 @@ deltra version
 deltra status
 ```
 
-Review the manifests, changelogs and existing lockfile. Deltra removes the notes it used. Commit the whole diff, including changes under `.deltra/`. The last command should print `No pending releases.`
+Deltra updates `package.json`, `CHANGELOG.md`, and your lockfile, then deletes the consumed notes. Review the diff and commit everything, including changes under `.deltra/`. The final `deltra status` prints `No pending releases.`
 
-Nothing has been uploaded. [Publish the committed versions](publishing.md) when you're ready.
+## 3. Publish
+
+Nothing has been uploaded yet. Build your packages, then [publish the committed versions](publishing.md).
 
 ## Guides
 
+- [Installation](installation.md)
 - [Configuration](configuration.md)
+- [Workspaces](workspaces.md)
+- [Commands](commands.md)
 - [Prereleases and snapshots](prereleases.md)
+- [Publishing](publishing.md)
 - [GitHub Actions](github-actions.md)
+- [Changelogs](changelogs.md)
+- [Migration](migration.md)
 - [Compatibility](compatibility.md)
 - [Troubleshooting](troubleshooting.md)
-
-- [Commands and pull request checks](commands.md)
-- [Workspaces and dependency updates](workspaces.md)
-- [Changelog formatters](changelogs.md)
-- [Registry publishing and GitHub automation](publishing.md)
-- [Migration from Changesets or Bumpy](migration.md)
