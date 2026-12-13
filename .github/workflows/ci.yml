@@ -24,3 +24,22 @@ jobs:
       - run: bun run --bun dist/cli.js --version
       - run: bun run build:binary
       - run: ./dist/deltra --version
+      - run: corepack enable
+      - run: corepack install --global pnpm@10 yarn@4
+      - run: bun run test:distribution
+
+  binary:
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bun run build:binary
+      - run: bun run test:distribution npm

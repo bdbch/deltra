@@ -1,8 +1,11 @@
 {
   "name": "@deltra/cli",
   "version": "0.0.0",
-  "private": true,
   "description": "Release management for JavaScript and TypeScript projects.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/bdbch/deltra.git"
+  },
   "bin": {
     "deltra": "./dist/cli.js"
   },
@@ -18,12 +21,16 @@
       "import": "./dist/formatter.js"
     }
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "dev": "bun run --bun src/cli/index.ts",
     "build": "bun build src/cli/index.ts --target=node --outfile=dist/cli.js && bun build src/changelog/formatter.ts --target=node --outfile=dist/formatter.js && tsc --ignoreConfig --declaration --emitDeclarationOnly --skipLibCheck --outDir dist src/changelog/formatter.ts",
     "build:binary": "bun build src/cli/index.ts --compile --outfile=dist/deltra",
     "prepack": "bun run build",
     "test": "bun test",
+    "test:distribution": "bun tests/distribution.ts",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint src tests",
     "format": "oxfmt --write src tests package.json tsconfig.json README.md .github",
