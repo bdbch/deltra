@@ -1,7 +1,6 @@
-import { assembleReleasePlan as planChangesets } from "@changesets/assemble-release-plan";
-import { assembleReleasePlan as planBumpy, DEFAULT_CONFIG, DependencyGraph } from "@varlock/bumpy";
-import { expect, test } from "bun:test";
-import { config, workspace as changesetsWorkspace } from "./changesets.js";
+import { test } from "bun:test";
+import { expectVersions } from "./expectVersions.js";
+import { planReleases } from "./planReleases.js";
 
 const versions = { core: "1.2.3", react: "1.4.0", vue: "2.0.0" };
 const members = Object.keys(versions);
@@ -36,35 +35,8 @@ test.each(cases)("$strategy releases with an unchanged highest-version member", 
       releases: [{ name: "react", type: "minor" as const }],
     },
   ];
-  const packages = Object.entries(versions).map(([name, version]) => ({
-    name,
-    version,
-    dir: "/repo/packages/" + name,
-    relativeDir: "packages/" + name,
-    packageJson: { name, version },
-    private: false,
-    dependencies: {},
-    devDependencies: {},
-    optionalDependencies: {},
-    peerDependencies: {},
-  }));
+  const packages = Object.entries(versions).map(([name, version]) => ({ name, version }));
+  const plans = planReleases(packages, changes, groups);
 
-  const changesets = planChangesets(
-    structuredClone(changes),
-    changesetsWorkspace(packages),
-    { ...config, ...groups },
-    undefined,
-  );
-  const workspace = new Map(packages.map((pkg) => [pkg.name, pkg]));
-  const bumpy = planBumpy(changes, workspace, new DependencyGraph(workspace), {
-    ...DEFAULT_CONFIG,
-    ...groups,
-  });
-
-  for (const tool of ["changesets", "bumpy"] as const) {
-    const { releases } = { changesets, bumpy }[tool];
-    const targets = releases.map(({ name, newVersion }) => [name, newVersion]);
-    expect(targets.length, tool).toBe(Object.keys(fixture[tool]).length);
-    expect(Object.fromEntries(targets), tool).toEqual(fixture[tool]);
-  }
+  expectVersions(plans, fixture.changesets, fixture.bumpy);
 });
