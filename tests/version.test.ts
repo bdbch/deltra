@@ -57,7 +57,7 @@ test("one root heading per day, stale snapshot detection and preservation of his
   expect(() => files.apply()).toThrow("changed");
   expect(prepare(root).project.packages[0]?.version).toBe("1.0.0");
   stage().apply();
-  write(".deltra/change.md", major);
+  write(".deltra/second.md", major);
   stage().apply();
   const log = readFileSync(join(root, "CHANGELOG.md"), "utf8");
   expect(log.match(/## 2026-01-01/g)).toHaveLength(1);

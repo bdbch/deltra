@@ -94,3 +94,10 @@ test("a restored prerelease note cannot advance the counter a second time", () =
     "1.1.0-alpha.0",
   );
 });
+test("restoring a consumed stable note cannot release the same change twice", () => {
+  const note = "---\nexample: patch\n---\nFix.\n";
+  const { root, write } = project({ ".deltra/n.md": note });
+  expect(cli(root, "version").status).toBe(0);
+  write(".deltra/n.md", note);
+  expect(cli(root, "version").stderr).toContain("already released");
+});

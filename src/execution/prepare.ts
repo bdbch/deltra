@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { FileSet } from "./fileSet.js";
 import { publishDependencies } from "../ecosystems/javascript/publishDependencies.js";
 import { readConfig } from "../config/readConfig.js";
 import { planningPackages } from "../ecosystems/javascript/planningPackages.js";
@@ -28,6 +30,16 @@ export function prepare(root: string) {
       "Invalid .deltra/state.json. Restore the state from the last successful version commit.",
     );
   }
+  const receiptSource = new FileSet(root).read(".deltra/released.json")?.toString();
+  const released = new Set(z.array(z.string()).parse(JSON.parse(receiptSource ?? "[]")));
+  for (const note of intents)
+    if (released.has(note.id))
+      throw new Error(
+        note.id +
+          " was already released. Remove the duplicate or give a new note a unique filename.",
+      );
+  for (const entry of Object.values(state)) for (const note of entry.entries) released.add(note.id);
+  for (const note of intents) released.add(note.id);
   const result = plan(planningPackages(project.packages), intents, state);
   const packages = new Map(project.packages.map((p) => [p.name, p]));
   const versions = new Map(result.releases.map((r) => [r.name, r.newVersion]));
@@ -37,6 +49,8 @@ export function prepare(root: string) {
     intents,
     stateSource,
     configSource,
+    receiptSource,
+    released,
     plan: result,
   };
 }

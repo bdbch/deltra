@@ -8,7 +8,7 @@ import { FileSet } from "./fileSet.js";
 import type { Prepared } from "./prepare.js";
 
 export function versionFiles(
-  { project, intents, plan, stateSource, configSource }: Prepared,
+  { project, intents, plan, stateSource, configSource, receiptSource, released }: Prepared,
   date: string,
   dryRun: boolean,
   formatter: Formatter = {},
@@ -63,6 +63,11 @@ export function versionFiles(
     );
   const lock = project.lock && (releases.size || edits.size) ? project.lock : undefined;
   if (lock && !dryRun) updateLock(project, files);
+  const receipt = ".deltra/released.json";
+  if (files.read(receipt)?.toString() !== receiptSource)
+    throw new Error("Release history changed during planning.");
+  if (intents.length || (releases.size && released.size))
+    files.set(receipt, JSON.stringify([...released].sort(), null, 2) + "\n");
   for (const intent of intents) {
     const path = ".deltra/" + intent.id;
     if (files.read(path)?.toString() !== intent.source)
