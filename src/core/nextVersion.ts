@@ -21,9 +21,12 @@ export function nextVersion(members: Candidate[], active: Candidate[]) {
   const channel = active[0]!.channel;
   if (!channel) return { target, version: target };
   const counters = members.map((p) => {
-    if (p.previous?.target === target) return p.previous.counters[channel] ?? -1;
+    if (p.previous?.target === target)
+      return Object.hasOwn(p.previous.counters, channel) ? p.previous.counters[channel]! : -1;
     const pre = prerelease(p.version);
-    return p.version.startsWith(target + "-") && pre?.slice(0, -1).join(".") === channel
+    return p.version.startsWith(target + "-") &&
+      typeof pre?.at(-1) === "number" &&
+      pre.slice(0, -1).join(".") === channel
       ? Number(pre.at(-1))
       : -1;
   });

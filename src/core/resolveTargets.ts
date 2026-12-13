@@ -46,7 +46,12 @@ export function resolveTargets(
     const { name, version, channel, group } = pkg;
     const previous = next.get(name);
     const item: Candidate = { name, version, channel, previous, reasons: new Set() };
-    const current = previous?.channel ?? prerelease(version)?.slice(0, -1).join(".");
+    const pre = prerelease(version);
+    const current =
+      previous?.channel ??
+      (pre && typeof pre.at(-1) === "number" && pre.length > 1
+        ? pre.slice(0, -1).join(".")
+        : pre?.join("."));
     if (current !== undefined && current !== channel)
       item.reasons.add(channel ? "Switch to " + channel : "Finalize prerelease");
     candidates.set(name, item);

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { configSchema } from "../config/configSchema.js";
-import { readProject } from "../ecosystems/javascript/readProject.js";
-import { readIntents } from "../deltrafiles/readIntents.js";
+import { prepare } from "../execution/prepare.js";
 import { changedPackages } from "../git/changedPackages.js";
 import { action } from "./action.js";
 export const check = action(
@@ -19,8 +18,7 @@ export const check = action(
         data: {},
       };
     }
-    const project = readProject(root);
-    const intents = readIntents(project);
+    const { project, intents } = prepare(root);
     if (args.since !== undefined) {
       const { added, modified, packages } = changedPackages(project, args.since);
       const covered = new Set<string>();
@@ -37,12 +35,7 @@ export const check = action(
         throw new Error("Missing Deltrafiles for " + missing.join(", ") + ". Run deltra add.");
     }
     return {
-      message:
-        "Checked " +
-        project.packages.length +
-        " package(s) and " +
-        intents.length +
-        " Deltrafile(s).",
+      message: `Checked ${project.packages.length} package${project.packages.length === 1 ? "" : "s"} and ${intents.length} Deltrafile${intents.length === 1 ? "" : "s"}.`,
       data: { valid: true },
       warnings: project.warnings,
     };

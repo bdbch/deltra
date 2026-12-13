@@ -80,3 +80,26 @@ test("a real npm lockfile follows the manifest", () => {
     JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages[""].version,
   ).toBe("2.0.0");
 });
+test("reject stale or inconsistent state before changing files", () => {
+  const { root, write } = project({ "deltra.yaml": "prerelease: alpha", ".deltra/a.md": major });
+  const stage = versionFiles(prepare(root), "2026-01-01", false);
+  stage.files.apply();
+  const state = JSON.parse(readFileSync(join(root, ".deltra/state.json"), "utf8"));
+  state.packages.example.counters.alpha = 50;
+  write(".deltra/state.json", state);
+  expect(cli(root, "check").stderr).toContain(".deltra/state.json");
+  expect(cli(root, "version").status).toBe(1);
+});
+test("existing alpha can finalize without a state file or pending changes", () => {
+  const { root } = project({ "package.json": { name: "example", version: "3.0.0-alpha.53" } });
+  expect(prepare(root).plan.releases[0]?.newVersion).toBe("3.0.0");
+});
+test("a stronger request changes the target and resets its counter", () => {
+  const { root, write } = project({
+    "deltra.yaml": "prerelease: alpha",
+    ".deltra/a.md": "---\nexample: patch\n---\nFix.",
+  });
+  versionFiles(prepare(root), "2026-01-01", false).files.apply();
+  write(".deltra/b.md", major);
+  expect(prepare(root).plan.releases[0]?.newVersion).toBe("2.0.0-alpha.0");
+});

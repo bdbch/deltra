@@ -29,7 +29,13 @@ export function action<T extends Record<string, Flag>>(
     async run({ rawArgs }) {
       const header = { schemaVersion: 1, command: name };
       try {
-        const { values } = parseArgs({ args: rawArgs, options: flags });
+        const { values, tokens } = parseArgs({ args: rawArgs, options: flags, tokens: true });
+        const seen = new Set<string>();
+        for (const token of tokens) {
+          if (token.kind !== "option") continue;
+          if (seen.has(token.name)) throw new Error("Duplicate option --" + token.name + ".");
+          seen.add(token.name);
+        }
         const args = values as Options<T>;
         const { message, data, warnings } = await execute(process.cwd(), args);
         if (args.json)

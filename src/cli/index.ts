@@ -25,6 +25,7 @@ const command = defineCommand({
 });
 
 const args = process.argv.slice(2);
+if (args.includes("--no-color")) process.env.NO_COLOR = "1";
 // Citty only forwards flags after the command name to subcommands.
 const commandIndex = args.findIndex((arg) => !arg.startsWith("-"));
 if (commandIndex > 0) args.unshift(...args.splice(commandIndex, 1));

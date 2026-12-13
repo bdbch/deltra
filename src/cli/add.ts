@@ -34,8 +34,8 @@ export const add = action(
       const names = project.packages.map((p) => p.name);
       const groups = project.config.groups.map((g) => g.name);
       const selection = new Set(args.package?.split(",").map((s) => s.trim()) ?? []);
-      const changed = args.since ? changedPackages(project, args.since).packages : [];
-      let selectedGroups = args.group ? [args.group] : [];
+      const changed = args.since !== undefined ? changedPackages(project, args.since).packages : [];
+      const selectedGroups = args.group ? [args.group] : [];
       if (!selection.size && !args.group) {
         if (interactive && names.length > 1) {
           const choices = await autocompleteMultiselect({

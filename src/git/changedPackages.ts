@@ -1,6 +1,7 @@
 import type { Project } from "../ecosystems/javascript/readProject.js";
 import { git } from "./git.js";
 export function changedPackages(project: Project, since: string) {
+  if (!since.trim()) throw new Error("Expected a Git ref after --since.");
   const run = (...args: [string, ...string[]]) => git(project.root, ...args);
   const ref = run("rev-parse", "--verify", "--end-of-options", since + "^{commit}").trim();
   const base = run("merge-base", ref, "HEAD").trim();
@@ -28,7 +29,7 @@ export function changedPackages(project: Project, since: string) {
   const dirs = [
     ...project.packages.map(({ name, dir }) => ({ dir, name })),
     ...project.ignoredDirs.map((dir) => ({ dir, name: "" })),
-  ].sort((a, b) => b.dir.length - a.dir.length);
+  ].sort((a, b) => (a.dir === "." ? 1 : b.dir === "." ? -1 : b.dir.length - a.dir.length));
   const packages = new Set<string>();
   for (const path of [...modified, ...diff("D")]) {
     if (path.startsWith(".deltra/") || path === "deltra.yaml") continue;
