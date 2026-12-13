@@ -5,7 +5,7 @@
 ## Before the first upload
 
 1. Check out the commit containing the version changes. Install dependencies, run tests and build the packages.
-2. Install npm for registry lookups and tag updates, even with the standalone binary. Install the project's package manager for uploads.
+2. Install npm for registry lookups and tag updates, even with the standalone binary. Deltra uploads with the project's package manager by default. For npm trusted publishing, set `publish.tool` to `npm` in [deltra.yaml](configuration.md). npm cannot expand `workspace:` or `catalog:` ranges.
 3. Use HTTPS outside loopback. Configure registry access for both tools. Deltra checks `publishConfig.registry`, then npm's scope registry, then the default registry. Keep native package manager settings consistent with this destination.
 4. Review package contents and access settings. For scoped packages intended for everyone, set `publishConfig.access` to `public`.
 

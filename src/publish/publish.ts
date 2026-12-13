@@ -1,7 +1,7 @@
 import { snapshotLabel } from "../core/snapshotLabel.js";
 import { publishDependencies } from "../ecosystems/javascript/publishDependencies.js";
 import { gt, prerelease, satisfies, valid, validRange } from "semver";
-import type { Project } from "../ecosystems/javascript/readProject.js";
+import { sections, type Project } from "../ecosystems/javascript/readProject.js";
 import type { Registry } from "./registry.js";
 
 /** Resolve every target before the first write. Each batch depends only on completed batches. */
@@ -56,11 +56,17 @@ export async function publish(
         : "publish";
       const needs = new Set<string>();
       if (!exists) {
+        if (project.publisher === "npm") {
+          // Catalog resolution changes the in-memory ranges. npm packs the original manifest.
+          const manifest: typeof pkg.data = JSON.parse(pkg.source);
+          for (const section of sections) {
+            for (const range of Object.values(manifest[section] ?? {})) {
+              if (/^(workspace|catalog):/.test(range))
+                throw new Error("npm cannot publish " + range + " in " + name);
+            }
+          }
+        }
         for (const { dep, spec, local, target } of publishDependencies(pkg, byName)) {
-          if (spec.startsWith("workspace:") && project.tool === "npm")
-            throw new Error(
-              "npm cannot publish workspace: ranges. Use a supported workspace manager.",
-            );
           if (!records.has(dep)) records.set(dep, await registry.inspect(local));
           const published = records.get(dep)!.versions;
           if (!published.some((v) => satisfies(v, target))) {

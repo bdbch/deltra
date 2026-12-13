@@ -137,10 +137,12 @@ test("publish a prerelease to a local registry and reconcile the next run", asyn
     const registry = "http://" + host + "/";
     const { root } = project({
       "package.json": {
+        packageManager: "bun@1.4.0",
         name: "@deltra-test/local-fixture",
         version: "2.0.0-alpha.0",
         publishConfig: { registry },
       },
+      "deltra.yaml": { publish: { tool: "npm" } },
       ".npmrc":
         "@deltra-test:registry=http://127.0.0.1:1/\nregistry=" +
         registry +
@@ -149,6 +151,8 @@ test("publish a prerelease to a local registry and reconcile the next run", asyn
         "/:_authToken=test-only\nfetch-retries=0\n",
     });
     const p = readProject(root);
+    expect(p.tool).toBe("bun");
+    expect(p.publisher).toBe("npm");
     const release = () => publish(p, nativeRegistry(p), false, 1);
     expect(await release()).toMatchObject([{ action: "publish", tag: "alpha" }]);
     expect(document?.["dist-tags"]).toEqual({ alpha: "2.0.0-alpha.0" });
@@ -161,3 +165,24 @@ test("publish a prerelease to a local registry and reconcile the next run", asyn
     server.close();
   }
 }, 15000);
+
+test("npm cannot pack catalog references from a Bun manifest", async () => {
+  const { root } = project({
+    "deltra.yaml": { publish: { tool: "npm" } },
+    "package.json": {
+      name: "example",
+      version: "1.0.0",
+      packageManager: "bun@1.4.0",
+      dependencies: { external: "catalog:" },
+    },
+  });
+  const registry: Registry = {
+    async inspect() {
+      return { versions: [], tags: {}, registry: "local" };
+    },
+    async write() {
+      throw new Error("Unexpected write");
+    },
+  };
+  await expect(publish(readProject(root), registry, false, 1)).rejects.toThrow("catalog:");
+});

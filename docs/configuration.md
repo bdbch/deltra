@@ -20,6 +20,7 @@ groups:
 - `includeRoot` overrides automatic selection of the workspace root.
 - `groups` select packages by name. Each package can belong to one group. See [versioning policies](workspaces.md).
 - `prerelease`, `dependencyUpdates` and `publish.tag` can be set globally or per group. Group values override project values. Set `prerelease: null` to stay stable.
+- Set `publish.tool: npm` at the project level to upload with npm while keeping your workspace manager for versioning. By default, Deltra uses the workspace manager for uploads.
 - `formatter` selects a [changelog formatter](changelogs.md). `releases` controls [GitHub Releases](publishing.md).
 
 ## Editor support
