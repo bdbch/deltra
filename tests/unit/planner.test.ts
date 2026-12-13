@@ -1,8 +1,8 @@
-import { planningPackages } from "../src/ecosystems/javascript/planningPackages.js";
+import { planningPackages } from "../../src/ecosystems/javascript/planningPackages.js";
 import { test, expect } from "bun:test";
-import { project } from "./project.js";
-import { prepare } from "../src/execution/prepare.js";
-import { plan } from "../src/core/plan.js";
+import { project } from "../project.js";
+import { prepare } from "../../src/execution/prepare.js";
+import { plan } from "../../src/core/plan.js";
 
 const packages = {
   "package.json": { private: true, workspaces: ["packages/*"] },

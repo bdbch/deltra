@@ -1,6 +1,8 @@
 name: CI
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, deltra/release, "release/**"]
 
 permissions:
   contents: read
@@ -62,7 +64,8 @@ jobs:
           arch=x64
           if [ "$(uname -m)" = aarch64 ]; then arch=arm64; fi
           bun build src/cli/index.ts --compile --target="bun-linux-$arch-musl" --outfile=dist/deltra-musl
-          docker run --rm -v "$PWD/dist:/dist:ro" alpine:3.22 /dist/deltra-musl --version
+          docker run --rm -v "$PWD/dist:/dist:ro" alpine:3.22 \
+            sh -ec 'apk add --no-cache libstdc++ && /dist/deltra-musl --version'
 
   node:
     runs-on: ubuntu-latest

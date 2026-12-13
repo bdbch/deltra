@@ -1,8 +1,8 @@
 import { test, expect } from "bun:test";
-import { project } from "./project.js";
-import { publish } from "../src/publish/publish.js";
-import { readProject } from "../src/ecosystems/javascript/readProject.js";
-import { withPublishLock } from "../src/publish/withPublishLock.js";
+import { project } from "../project.js";
+import { publish } from "../../src/publish/publish.js";
+import { readProject } from "../../src/ecosystems/javascript/readProject.js";
+import { withPublishLock } from "../../src/publish/withPublishLock.js";
 
 test("overlapping runs cannot both publish, and failures release the lock", async () => {
   const { root } = project();

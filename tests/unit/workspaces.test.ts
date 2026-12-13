@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { project } from "./project.js";
-import { readProject } from "../src/ecosystems/javascript/readProject.js";
+import { project } from "../project.js";
+import { readProject } from "../../src/ecosystems/javascript/readProject.js";
 test.each(["bun", "npm", "yarn", "pnpm"])("discover %s workspaces", (tool) => {
   const { root, write } = project({
     "package.json": {

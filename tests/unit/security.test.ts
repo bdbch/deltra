@@ -1,8 +1,8 @@
 import { test, expect } from "bun:test";
-import { packageManagerEnv } from "../src/ecosystems/javascript/packageManagerEnv.js";
-import { nativeRegistry } from "../src/publish/registry.js";
-import { readProject } from "../src/ecosystems/javascript/readProject.js";
-import { project } from "./project.js";
+import { packageManagerEnv } from "../../src/ecosystems/javascript/packageManagerEnv.js";
+import { nativeRegistry } from "../../src/publish/registry.js";
+import { readProject } from "../../src/ecosystems/javascript/readProject.js";
+import { project } from "../project.js";
 
 test("scope GitHub credentials to the provider while keeping registry and OIDC settings", () => {
   expect(
