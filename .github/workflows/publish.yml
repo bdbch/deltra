@@ -92,3 +92,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           NPM_CONFIG_IGNORE_SCRIPTS: "true"
         run: node dist/cli.js publish --github
+
+  binaries:
+    needs: publish
+    permissions:
+      contents: write
+    uses: ./.github/workflows/binaries.yml
+    with:
+      tag: ${{ needs.publish.outputs.tag }}
+      sha: ${{ github.sha }}

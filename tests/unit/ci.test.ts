@@ -30,6 +30,11 @@ test("CI covers native and musl builds and limits write permissions to artifact 
   expect(alpine.run).toContain("apk add --no-cache libstdc++");
   expect(ci.jobs.node.strategy.matrix.version).toEqual([22, 24, 26]);
   const assets = workflow("binaries");
+  const binaries = workflow("publish").jobs.binaries;
+  expect(binaries.needs).toBe("publish");
+  expect(binaries.with.sha).toBe("${{ github.sha }}");
+  expect(binaries.with.tag).toBe("${{ needs.publish.outputs.tag }}");
+  expect(assets.on.workflow_call.inputs.sha.required).toBe(true);
   expect(assets.permissions.contents).toBe("read");
   expect(assets.jobs.attach.permissions.contents).toBe("write");
   expect(assets.jobs.attach.steps.at(-1).run).toContain("sha256sum --check");

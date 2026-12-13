@@ -1,6 +1,14 @@
 name: Attach standalone binaries
 
 on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+      sha:
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -19,6 +27,11 @@ jobs:
         with:
           ref: refs/tags/${{ inputs.tag }}
           persist-credentials: false
+      - name: Check that the release tag points to the tested commit
+        if: inputs.sha != ''
+        env:
+          EXPECTED_SHA: ${{ inputs.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile --ignore-scripts
       - name: Compile binaries and record checksums
@@ -51,4 +64,17 @@ jobs:
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]] || exit 1
           (cd binaries && sha256sum --check SHA256SUMS)
-          gh release upload "$TAG" binaries/* --repo "$GITHUB_REPOSITORY"
+          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")
+          for file in binaries/deltra-* binaries/SHA256SUMS; do
+            name=$(basename "$file")
+            if jq -e --arg name "$name" '.assets | any(.name == $name)' <<< "$assets" >/dev/null; then
+              digest="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+              jq -e --arg name "$name" --arg digest "$digest" \
+                '.assets | any(.name == $name and .digest == $digest)' <<< "$assets" >/dev/null || {
+                  echo "Existing asset differs: $name. Check the release before retrying."
+                  exit 1
+                }
+            else
+              gh release upload "$TAG" "$file" --repo "$GITHUB_REPOSITORY"
+            fi
+          done

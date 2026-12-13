@@ -20,3 +20,13 @@ Use a trusted push to your base branch. Configure a Git author and authenticated
 Serialize release jobs with a shared concurrency group and disable cancellation of running jobs. Install dependencies, run tests and build before [publishing](publishing.md). Configure registry authentication separately. For trusted publishing, configure the exact workflow and repository at the registry, grant the publishing job `id-token: write` and use a compatible native publisher.
 
 The composite action runs the installed CLI. Pin the action to a reviewed commit. Set `command` to `check`, `status`, `release-pr` or `publish`. Inputs include `since`, `base`, `branch`, `concurrency` and `github`. Both write commands default to a preview. Set `dry-run: "false"` only in trusted jobs.
+
+## How Deltra releases itself
+
+On each push to `main`, [publish.yml](https://github.com/bdbch/deltra/blob/main/.github/workflows/publish.yml) runs the full test suite. When the version is unchanged, `deltra release-pr` collects pending notes into a PR from `deltra/release`. Allow GitHub Actions to create pull requests in the repository settings.
+
+Review the version and changelog, then merge the PR. The workflow checks that the merge commit came from the release branch in this repository. Only then can `deltra publish --github` upload the CLI to npm, push the tag and create the GitHub Release. A separate job attaches the binaries and checksums.
+
+The npm [trusted publisher](https://docs.npmjs.com/trusted-publishers/) uses the `npm` environment and `publish.yml`. Allow both publishing and dist-tag updates so Deltra can repair an interrupted release. Restrict the environment to `main`.
+
+If a step fails, fix the cause and re-run the failed jobs on the original commit. Deltra skips versions already on npm. The upload job keeps matching assets and stops if an existing file has a different checksum.
