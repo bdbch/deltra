@@ -1,3 +1,4 @@
+import { packageManagerEnv } from "../ecosystems/javascript/packageManagerEnv.js";
 import { spawn } from "cross-spawn";
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
@@ -18,7 +19,12 @@ export type Registry = {
 
 export function nativeRegistry(project: Project): Registry {
   const { root, tool } = project;
-  function run(cmd: string, args: string[], cwd = root, env: NodeJS.ProcessEnv = process.env) {
+  function run(
+    cmd: string,
+    args: string[],
+    cwd = root,
+    env: NodeJS.ProcessEnv = packageManagerEnv(),
+  ) {
     return new Promise<{ ok: boolean; output: string }>((resolve, reject) => {
       const child = spawn(cmd, args, {
         cwd,
@@ -64,6 +70,8 @@ export function nativeRegistry(project: Project): Registry {
         url.hash
       )
         throw new Error("Use a registry URL without credentials for " + pkg.name);
+      if (url.protocol !== "https:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))
+        throw new Error("Use HTTPS for the registry of " + pkg.name);
       const flags = route(pkg.name, registry);
       const view = (name: string) =>
         run("npm", ["view", name, "versions", "dist-tags", "--json", "--prefer-online", ...flags]);
@@ -123,7 +131,7 @@ export function nativeRegistry(project: Project): Registry {
             ...route(pkg.name, registry),
           ])
         : await run(tool, commands[tool], tool === "npm" ? root : cwd, {
-            ...process.env,
+            ...packageManagerEnv(),
             npm_config_registry: registry,
             YARN_NPM_PUBLISH_REGISTRY: registry,
           });

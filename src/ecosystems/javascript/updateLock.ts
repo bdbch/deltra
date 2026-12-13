@@ -1,3 +1,4 @@
+import { packageManagerEnv } from "./packageManagerEnv.js";
 import { spawnSync } from "cross-spawn";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, dirname, posix } from "node:path";
@@ -36,7 +37,7 @@ export function updateLock(project: Project, files: FileSet) {
     const result = spawnSync(tool, args[tool], {
       cwd: dir,
       env: {
-        ...process.env,
+        ...packageManagerEnv(),
         YARN_ENABLE_SCRIPTS: "false",
         YARN_ENABLE_IMMUTABLE_INSTALLS: "false",
       },
