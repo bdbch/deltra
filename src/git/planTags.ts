@@ -22,7 +22,7 @@ export function planTags(project: Project, withReleases: boolean) {
   const groups = new Map<string, string[]>();
   const releases = [];
   for (const p of project.packages) {
-    if (p.data.private) continue;
+    if (!p.publishable) continue;
     const tag = template.replaceAll("{name}", p.name).replaceAll("{version}", p.version);
     if (seen.has(tag))
       throw new Error("Duplicate tag " + tag + ". Include {name} in releases.tag.");

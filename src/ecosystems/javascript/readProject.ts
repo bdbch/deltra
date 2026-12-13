@@ -45,6 +45,7 @@ export function readProject(root: string, config = readConfig(root)) {
   }
   const ignored = select(config.ignore, [...seen]);
   const names = [...seen].filter((n) => !ignored.has(n));
+  const excluded = select(config.publish?.exclude ?? [], names);
   const owners = new Map<string, (typeof config.groups)[number]>();
   for (const group of config.groups) {
     for (const name of select(group.packages, names)) {
@@ -69,6 +70,7 @@ export function readProject(root: string, config = readConfig(root)) {
         ...p,
         version: p.version,
         group,
+        publishable: !p.data.private && !excluded.has(p.name),
         channel: group ? group.prerelease : config.prerelease,
         updates: group?.dependencyUpdates ?? config.dependencyUpdates,
       };

@@ -34,3 +34,30 @@ test("ambiguous sources and unsupported state fail without partial conversion", 
   expect(cli(root, "migrate", "--from", "changesets").stderr).toContain("pre.json");
   expect(existsSync(join(root, "deltra.yaml"))).toBe(false);
 });
+
+test.each([{ skipNpmPublish: true }, { publishCommand: "custom" }])(
+  "stop before importing a Bumpy package with a different publish target",
+  (bumpy) => {
+    const { root } = project({
+      "package.json": { name: "example", version: "1.0.0", bumpy },
+      ".bumpy/_config.json": {},
+    });
+    for (const flags of [[], ["--dry-run"]]) {
+      const result = cli(root, "migrate", ...flags);
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("example");
+      expect(existsSync(join(root, "deltra.yaml"))).toBe(false);
+    }
+  },
+);
+test("exclude Bumpy publish overrides without excluding versioning", () => {
+  const { root, write } = project({
+    ".bumpy/_config.json": { packages: { "ex*": { skipNpmPublish: true } } },
+    ".bumpy/n.md": "---\nexample: patch\n---\nFix.",
+  });
+  expect(cli(root, "migrate").stderr).toContain("publish.exclude");
+  write("deltra.yaml", { publish: { exclude: ["example"] } });
+  expect(cli(root, "migrate").status).toBe(0);
+  expect(prepare(root).plan.releases).toHaveLength(1);
+  expect(JSON.parse(cli(root, "publish", "--dry-run", "--json").stdout).packages).toEqual([]);
+});

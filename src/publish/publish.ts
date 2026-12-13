@@ -12,7 +12,7 @@ export async function publish(
 ) {
   if (!Number.isInteger(concurrency) || concurrency < 1 || concurrency > 32)
     throw new Error("Use --concurrency between 1 and 32.");
-  const packages = project.packages.filter((p) => !p.data.private);
+  const packages = project.packages.filter((p) => p.publishable);
   const records = new Map<string, Awaited<ReturnType<Registry["inspect"]>>>();
   for (let i = 0; i < packages.length; i += concurrency) {
     await Promise.all(
@@ -52,7 +52,8 @@ export async function publish(
         for (const [dep, spec] of Object.entries(pkg.data[section] ?? {})) {
           const local = project.packages.find((p) => p.name === dep);
           if (!local || dep === name) continue;
-          if (local.data.private) throw new Error(name + " depends on private package " + dep);
+          if (!local.publishable)
+            throw new Error(name + " depends on private or excluded package " + dep);
           const range = spec.replace(/^workspace:/, "");
           const shorthand = spec.startsWith("workspace:") && ["*", "~", "^"].includes(range);
           if (spec.startsWith("workspace:") && project.tool === "npm")
