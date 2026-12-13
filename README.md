@@ -62,6 +62,14 @@ groups:
       makeLatest: true
 ```
 
+## Agent Skill
+
+Install the Deltra [Agent Skill](skills/deltra/SKILL.md) so coding agents can write Deltrafiles directly, choose semver bumps, and verify plans with `--dry-run`:
+
+```sh
+npx skills add bdbch/deltra
+```
+
 ## Documentation
 
 | Guide                                            | What it covers                                                |

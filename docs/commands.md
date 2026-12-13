@@ -48,3 +48,7 @@ Read one JSON object from stdout. Check the exit code first. A command error exi
 Use `releases` for version changes, `edits` for dependency edits and `consumed` for processed notes. To decide whether a release PR has work to do, inspect `paths` from `version --dry-run --json`. An empty note can be the only pending change.
 
 For diagnostics, use `--verbose` without `--json`. Use `--no-color` to disable color.
+
+## Agent Skill
+
+For AI coding agents, install the [Deltra skill](../skills/deltra/SKILL.md) (`npx skills add bdbch/deltra`). It covers writing Deltrafiles directly without the interactive CLI, all commands and flags, and `--dry-run` verification.

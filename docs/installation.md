@@ -33,6 +33,14 @@ deltra --version
 deltra --help
 ```
 
+## Agent Skill
+
+Install the [Deltra skill](../skills/deltra/SKILL.md) via [skills.sh](https://skills.sh) so AI coding agents know how to write `.deltra/*.md` files directly, run `deltra check`, and verify releases with `--dry-run`:
+
+```sh
+npx skills add bdbch/deltra
+```
+
 ## Requirements
 
 - **Git** for branch comparisons (`--since`), tags, and `release-pr`.
