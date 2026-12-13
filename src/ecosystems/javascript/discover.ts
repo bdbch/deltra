@@ -18,6 +18,7 @@ const manifest = z.looseObject({
       registry: z.string().optional(),
       tag: z.string().optional(),
       access: z.enum(["public", "restricted"]).optional(),
+      provenance: z.boolean().optional(),
     })
     .optional(),
   dependencies: deps.optional(),

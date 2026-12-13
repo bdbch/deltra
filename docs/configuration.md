@@ -20,7 +20,8 @@ groups:
 - `includeRoot` overrides automatic selection of the workspace root.
 - `groups` select packages by name. Each package can belong to one group. See [versioning policies](workspaces.md).
 - `prerelease`, `dependencyUpdates` and `publish.tag` can be set globally or per group. Group values override project values. Set `prerelease: null` to stay stable.
-- Set `publish.tool: npm` at the project level to upload with npm while keeping your workspace manager for versioning. By default, Deltra uses the workspace manager for uploads.
+- Set `publish.tool: npm` at the project level to upload with npm while keeping your workspace manager for versioning and packing. In pnpm, Yarn and Bun workspaces, Deltra packs each package with the workspace manager first so `workspace:` and `catalog:` ranges resolve before `npm publish`. By default, Deltra uses the workspace manager for uploads.
+- Set `publish.provenance` (`true` or `false`) to control npm provenance attestations at the project level. Package-level `publishConfig.provenance` overrides it; when neither is set, Deltra leaves `NPM_CONFIG_PROVENANCE` and npm's default OIDC behavior unchanged. Explicit provenance requires `npm` (directly or via `publish.tool: npm`) or `pnpm`.
 - `formatter` selects a [changelog formatter](changelogs.md). `releases` controls [GitHub Releases](publishing.md).
 
 ## Editor support
