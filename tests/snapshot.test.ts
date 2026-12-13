@@ -45,5 +45,6 @@ test("version only snapshot packages and preserve notes and changelogs", async (
     ["core", "snapshot"],
     ["web", "snapshot"],
   ]);
+  expect(cli(root, "version").stderr).toContain("fresh checkout");
   expect(run().status).toBe(1);
 });

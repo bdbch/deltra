@@ -40,6 +40,8 @@ export function prepare(root: string, snapshot?: string) {
       );
   for (const entry of Object.values(state)) for (const note of entry.entries) released.add(note.id);
   for (const note of intents) released.add(note.id);
+  if (project.packages.some((p) => p.version.includes("-snapshot.")))
+    throw new Error("Use a fresh checkout after publishing a snapshot.");
   if (snapshot !== undefined) {
     if (!/^[a-zA-Z][a-zA-Z0-9-]*$/.test(snapshot))
       throw new Error("Use a unique snapshot label such as pr-42-abc123.");
