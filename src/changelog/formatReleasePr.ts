@@ -169,9 +169,14 @@ function formatTruncatedReleases(
 }
 
 export function formatReleasePr(context: ReleasePrContext, maxLength = maxPrBodyLength) {
+  const scopeLabel = context.target ? " for `" + context.target.name + "`" : "";
   const intro = context.releases.length
-    ? "Deltra opened this PR to prepare the next release. Merge it to apply the version bumps and changelogs below."
-    : "Deltra opened this PR to apply the pending release metadata updates below.";
+    ? "Deltra opened this PR to prepare the next release" +
+      scopeLabel +
+      ". Merge it to apply the version bumps and changelogs below."
+    : "Deltra opened this PR to apply the pending release metadata updates" +
+      scopeLabel +
+      " below.";
   const hasGroups = context.releases.some((r) => r.group);
   const collapse = context.releases.length > collapseThreshold;
 
@@ -233,17 +238,22 @@ export function formatReleasePr(context: ReleasePrContext, maxLength = maxPrBody
       ". See the Files changed tab for details."
     : "";
 
-  const consumedFull = context.consumed.length
+  const partial = context.partial ?? [];
+  const deltrafileItems = [
+    ...context.consumed.map((id) => "- `" + id + "`"),
+    ...partial.map((id) => "- `" + id + "` *(partially consumed)*"),
+  ];
+  const consumedFull = deltrafileItems.length
     ? "<details>\n<summary>Consumed deltrafiles (" +
-      context.consumed.length +
+      deltrafileItems.length +
       ")</summary>\n\n" +
-      context.consumed.map((id) => "- `" + id + "`").join("\n") +
+      deltrafileItems.join("\n") +
       "\n\n</details>"
     : "";
-  const consumedCompact = context.consumed.length
+  const consumedCompact = deltrafileItems.length
     ? "Consumed deltrafiles: " +
-      context.consumed.length +
-      (context.consumed.length === 1 ? " file" : " files") +
+      deltrafileItems.length +
+      (deltrafileItems.length === 1 ? " file" : " files") +
       ". See the Files changed tab for details."
     : "";
 

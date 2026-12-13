@@ -8,21 +8,35 @@ export function plan<T extends string>(
   packages: PlanningPackage<T>[],
   intents: Intent[],
   state: Record<string, Lifecycle> = {},
+  scope?: Set<string>,
 ) {
-  const consumed = new Set(Object.values(state).flatMap((p) => p.entries.map((entry) => entry.id)));
+  const allStateEntries = new Set(
+    Object.values(state).flatMap((p) => p.entries.map((entry) => entry.id)),
+  );
   for (const intent of intents) {
-    if (consumed.has(intent.id))
+    const names = Object.keys(intent.changes);
+    const duplicate = names.length
+      ? names.some((name) => state[name]?.entries.some((entry) => entry.id === intent.id))
+      : allStateEntries.has(intent.id);
+    if (duplicate)
       throw new Error(
         intent.id +
           " was already released. Remove the duplicate or give a new note a unique filename.",
       );
   }
-  const { targets, candidates, versions, next } = resolveTargets(packages, intents, state);
+  const { targets, candidates, versions, next } = resolveTargets(packages, intents, state, scope);
   const releases = [];
   const edits = [];
   for (const pkg of packages) {
+    if (scope && !scope.has(pkg.name)) continue;
     const { name, version, channel } = pkg;
-    const updates = pkg.updatesFor(versions, state);
+    const updates = [...pkg.updatesFor(versions, state)];
+    if (scope) {
+      const seen = new Set(updates.map((u) => u.section + ":" + u.name));
+      for (const u of pkg.outOfRangeFor?.(versions, state) ?? []) {
+        if (!seen.has(u.section + ":" + u.name)) updates.push(u);
+      }
+    }
     if (updates.some((u) => u.from !== u.to))
       edits.push({ name, updates: updates.filter((u) => u.from !== u.to) });
     const target = targets.get(name);
@@ -55,10 +69,25 @@ export function plan<T extends string>(
       updates,
     });
   }
+  const consumed: string[] = [];
+  const partial: string[] = [];
+  for (const intent of intents) {
+    if (!scope) {
+      consumed.push(intent.id);
+      continue;
+    }
+    const keys = Object.keys(intent.changes);
+    if (!keys.length) continue;
+    const matched = keys.filter((key) => scope.has(key));
+    if (!matched.length) continue;
+    if (matched.length === keys.length) consumed.push(intent.id);
+    else partial.push(intent.id);
+  }
   return {
     releases,
     edits,
-    consumed: intents.map((i) => i.id),
+    consumed,
+    partial,
     state: { schemaVersion: 1, packages: Object.fromEntries(next) },
   };
 }

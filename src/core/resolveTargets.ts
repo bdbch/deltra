@@ -19,6 +19,7 @@ export type PlanningPackage<T extends string = string> = {
   group?: { name: string; versioning: "independent" | "fixed" | "linked" };
   dependencies: string[];
   updatesFor: (versions: Map<string, string>, state?: Record<string, Lifecycle>) => Update<T>[];
+  outOfRangeFor?: (versions: Map<string, string>, state?: Record<string, Lifecycle>) => Update<T>[];
 };
 const rank = { patch: 1, minor: 2, major: 3 };
 
@@ -27,6 +28,7 @@ export function resolveTargets(
   packages: PlanningPackage[],
   intents: Intent[],
   state: Record<string, Lifecycle> = {},
+  scope?: Set<string>,
 ) {
   const byName = new Map(packages.map((p) => [p.name, p]));
   const candidates = new Map<string, Candidate>();
@@ -52,7 +54,7 @@ export function resolveTargets(
       (pre && typeof pre.at(-1) === "number" && pre.length > 1
         ? pre.slice(0, -1).join(".")
         : pre?.join("."));
-    if (current !== undefined && current !== channel)
+    if ((!scope || scope.has(name)) && current !== undefined && current !== channel)
       item.reasons.add(channel ? "Switch to " + channel : "Finalize prerelease");
     candidates.set(name, item);
     const key =
@@ -76,21 +78,32 @@ export function resolveTargets(
     for (const [name, type] of Object.entries(intent.changes)) {
       const item = candidates.get(name);
       if (!item) throw new Error("Unknown package: " + name);
+      if (scope && !scope.has(name)) continue;
       request(item, type, intent.id + " (" + type + ")");
     }
 
   const versions = new Map<string, string>();
+  if (scope) {
+    for (const pkg of packages) {
+      if (!scope.has(pkg.name)) continue;
+      for (const update of pkg.outOfRangeFor?.(versions, state) ?? []) {
+        if (update.type)
+          request(candidates.get(pkg.name)!, update.type, update.section + ": " + update.name);
+      }
+    }
+  }
   const targets = new Map<string, ReturnType<typeof nextVersion>>();
   const pending = new Set(domains.values());
   while (pending.size) {
     const affected = new Set<PlanningPackage>();
     for (const members of pending) {
-      const active = members.filter((p) => p.reasons.size);
+      const active = members.filter((p) => p.reasons.size && (!scope || scope.has(p.name)));
       if (!active.length) continue;
       const group = byName.get(members[0]!.name)!.group;
       const releasing = group?.versioning === "fixed" ? members : active;
       const target = nextVersion(members, active);
       for (const item of releasing) {
+        if (scope && !scope.has(item.name)) continue;
         if (group && group.versioning !== "independent")
           item.reasons.add(group.versioning + " group " + group.name);
         if (versions.get(item.name) === target.version) continue;
@@ -101,6 +114,7 @@ export function resolveTargets(
     }
     pending.clear();
     for (const pkg of affected) {
+      if (scope && !scope.has(pkg.name)) continue;
       for (const update of pkg.updatesFor(versions, state)) {
         if (
           update.type &&

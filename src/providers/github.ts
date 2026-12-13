@@ -1,9 +1,16 @@
 import { truncatePrBody } from "../changelog/formatReleasePr.js";
 import { git } from "../git/git.js";
 import { z } from "zod";
+export type MakeLatest = "true" | "false" | "legacy";
 export interface Provider {
-  pull(base: string, branch: string, body: string): Promise<string>;
-  release(tag: string, body: string, prerelease: boolean, sha: string): Promise<void>;
+  pull(base: string, branch: string, body: string, title?: string): Promise<string>;
+  release(
+    tag: string,
+    body: string,
+    prerelease: boolean,
+    sha: string,
+    makeLatest?: MakeLatest,
+  ): Promise<void>;
 }
 
 export function github(
@@ -47,7 +54,7 @@ export function github(
     return response.json();
   }
   return {
-    async pull(base, branch, body) {
+    async pull(base, branch, body, title = "Version packages") {
       const safeBody = truncatePrBody(body);
       const query = new URLSearchParams({
         base,
@@ -55,20 +62,28 @@ export function github(
         state: "open",
       });
       const existing = z
-        .array(z.object({ number: z.number(), body: z.string().nullable(), html_url: z.string() }))
+        .array(
+          z.object({
+            number: z.number(),
+            title: z.string().optional(),
+            body: z.string().nullable(),
+            html_url: z.string(),
+          }),
+        )
         .parse(await request("/pulls?" + query))[0];
-      if (existing?.body === safeBody) return existing.html_url;
+      if (existing?.body === safeBody && (existing.title === undefined || existing.title === title))
+        return existing.html_url;
       const result = existing
-        ? await request("/pulls/" + existing.number, "PATCH", { body: safeBody })
+        ? await request("/pulls/" + existing.number, "PATCH", { title, body: safeBody })
         : await request("/pulls", "POST", {
             base,
             head: branch,
-            title: "Version packages",
+            title,
             body: safeBody,
           });
       return z.object({ html_url: z.string() }).parse(result).html_url;
     },
-    async release(tag, body, prerelease, sha) {
+    async release(tag, body, prerelease, sha, makeLatest = "false") {
       if (await request("/releases/tags/" + encodeURIComponent(tag))) return;
       await request("/releases", "POST", {
         tag_name: tag,
@@ -76,7 +91,7 @@ export function github(
         name: tag,
         body,
         prerelease,
-        make_latest: "false",
+        make_latest: prerelease ? "false" : makeLatest,
       });
     },
   };

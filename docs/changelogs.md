@@ -34,7 +34,7 @@ Deltra supplies the headings and writes the changelog files. Each method returns
 
 - `formatRoot({ schemaVersion, date, releases })` receives all releases for the root `CHANGELOG.md`.
 - `formatPackage({ schemaVersion, date, releases, release })` receives the current package. The built-in release PR formatter also uses this output.
-- `formatReleasePr({ schemaVersion, date, monorepo, base, branch, releases, edits, consumed })` returns the full Markdown body for `deltra release-pr`. Each item in `releases` also includes `channel`, `publishable`, `group` and its rendered `changelog`.
+- `formatReleasePr({ schemaVersion, date, monorepo, base, branch, target, releases, edits, consumed, partial })` returns the full Markdown body for `deltra release-pr`. `target` (`{ kind, name }`) is set for scoped or per-target PRs, and `partial` lists multi-package deltrafiles that were trimmed rather than deleted. Each item in `releases` also includes `channel`, `publishable`, `group` and its rendered `changelog`.
 
 Each release includes `name`, `oldVersion`, `newVersion`, `entries`, `updates` and `reasons`. A dependency-only release may have no entries. With the npm package installed, import `defineFormatter` from `@deltra/cli/formatter` for type checking. For TypeScript files, use Bun or a Node runtime that supports the syntax you use.
 

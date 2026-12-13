@@ -34,9 +34,11 @@ Use `release-pr` in place of `version` to review the generated files in a pull r
 ```sh
 deltra release-pr --dry-run
 deltra release-pr
+deltra release-pr --mode per-target
+deltra release-pr --group review
 ```
 
-Deltra creates or updates `deltra/release` without checking it out. Use `--base` and `--branch` for other names. Keep the release branch dedicated to Deltra. Merge the PR and publish from the resulting commit. To customize the PR body, implement `formatReleasePr` in a [custom formatter](changelogs.md) and pass `--allow-formatter`.
+Deltra creates or updates `deltra/release` without checking it out. Use `--base` and `--branch` for other names. Set `releasePr.mode: per-target` in `deltra.yaml` (or pass `--mode per-target`) to maintain one branch (`deltra/release/<target>`) and one PR per affected group or standalone package, or scope a single run with `--group` or `--package`. Keep release branches dedicated to Deltra. Merge a PR and publish from the resulting commit. Rerunning `release-pr` on the base branch rebases remaining open release PRs onto the new `HEAD`. To customize the PR body, implement `formatReleasePr` in a [custom formatter](changelogs.md) and pass `--allow-formatter`.
 
 ## Git tags and GitHub Releases
 
@@ -47,17 +49,26 @@ deltra publish --github
 
 These commands include registry publishing. Use `--git-tags` instead of `--github` to skip GitHub Releases while still pushing tags. Without either flag, Deltra leaves Git untouched.
 
-Missing package tags point at `HEAD`, even for versions already on the registry. Check the preview before adopting this in an existing repository. Deltra leaves tags on other commits alone.
+Deltra only tags and creates GitHub Releases for packages published in the current run (plus any tags already pointing at `HEAD` when retrying an interrupted release). Unchanged packages already on the registry are not backfilled. Deltra leaves tags on other commits alone.
 
-By default, package tags look like `v1.2.3` in a single package and `@acme/core@1.2.3` in a workspace. To create one GitHub Release per package in a workspace, use this configuration.
+By default, package tags look like `v1.2.3` in a single package and `@acme/core@1.2.3` in a workspace. To configure readable group tags and release settings in a workspace, use `releases` and per-group `releases` overrides.
 
 ```yaml
 releases:
-  strategy: package
+  strategy: group
   tag: "{name}@{version}"
+  groupTag: "{group}@{version}"
+  makeLatest: false
+groups:
+  core:
+    packages: ["@acme/core"]
+    versioning: fixed
+    releases:
+      tag: "v{version}"
+      makeLatest: true
 ```
 
-`strategy` accepts `none`, `package`, `group` or `project`. The default is `group` when groups exist and `project` otherwise. Group and project releases in workspaces use additional tags derived from the package list. Release bodies list package versions.
+`strategy` accepts `none`, `package`, `group` or `project`. The default is `group` when groups exist and `project` otherwise. Under `group`, configured groups use their `releases.tag` (or `releases.groupTag`, falling back to a hash tag when omitted) and standalone ungrouped packages use their package tag. Group tag templates with `{version}` require all published members of that group to share one version (`fixed` or `linked` versioning). GitHub Release bodies include the rendered changelog notes from `CHANGELOG.md` when available. `makeLatest` accepts `true`, `false` (default) or `"legacy"`, and is always `"false"` for prereleases.
 
 ## Retry a failed release
 

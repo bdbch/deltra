@@ -18,7 +18,8 @@ export async function loadFormatter(
   const spec = project.config.formatter;
   const hasWork =
     plan.releases.length > 0 ||
-    (includeReleasePr && (plan.edits.length > 0 || plan.consumed.length > 0));
+    (includeReleasePr &&
+      (plan.edits.length > 0 || plan.consumed.length > 0 || plan.partial.length > 0));
   if (!spec || !hasWork) return {};
   if (dryRun) {
     project.warnings.push("Skipped the custom formatter in dry-run mode.");

@@ -33,27 +33,43 @@ export const publishCommand = action(
         project.packages.some((p) => snapshotLabel(p.version))
       )
         throw new Error("Publish snapshots without Git tags or GitHub releases.");
-      const metadata =
-        args.github || args["git-tags"] ? planTags(project, !!args.github) : undefined;
-      const provider = !dryRun && metadata?.releases.length ? github(root) : undefined;
+      const wantTags = !!(args.github || args["git-tags"]);
+      const provider = !dryRun && args.github ? github(root) : undefined;
+      let metadata: ReturnType<typeof planTags> | undefined;
       const packages = await publish(
         project,
         nativeRegistry(project),
         dryRun,
         Number(args.concurrency ?? 4),
         args.tag,
+        wantTags
+          ? (published) => {
+              metadata = planTags(project, !!args.github, published);
+            }
+          : undefined,
       );
-      if (metadata && !dryRun) {
-        if (metadata.tags.length)
+      if (wantTags && !metadata) {
+        const published = new Set(packages.filter((p) => p.action !== "skip").map((p) => p.name));
+        metadata = planTags(project, !!args.github, published);
+      }
+      const planned = metadata;
+      if (planned && !dryRun) {
+        if (planned.tags.length)
           git(
             root,
             "push",
             "--atomic",
             "origin",
-            ...metadata.tags.map((tag) => metadata.sha + ":refs/tags/" + tag),
+            ...planned.tags.map((tag) => planned.sha + ":refs/tags/" + tag),
           );
-        for (const release of metadata.releases)
-          await provider!.release(release.tag, release.body, release.pre, metadata.sha);
+        for (const release of planned.releases)
+          await provider!.release(
+            release.tag,
+            release.body,
+            release.pre,
+            planned.sha,
+            release.makeLatest,
+          );
       }
       const summary = packages
         .map((p) => p.action + " " + p.name + "@" + p.version + " (" + p.tag + ")")

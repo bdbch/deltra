@@ -34,6 +34,10 @@ export function readConfig(root: string, source?: string) {
     prerelease: group.prerelease === undefined ? prerelease : group.prerelease,
     dependencyUpdates: group.dependencyUpdates ?? dependencyUpdates,
     publish: group.publish ?? config.publish,
+    releases: {
+      tag: group.releases?.tag ?? config.releases?.groupTag,
+      makeLatest: group.releases?.makeLatest ?? config.releases?.makeLatest,
+    },
   }));
   return { ...config, prerelease, dependencyUpdates, groups };
 }

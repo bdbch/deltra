@@ -5,7 +5,13 @@ import type { FileSet } from "../execution/fileSet.js";
 import { git } from "./git.js";
 
 /** Build the release commit in a separate index. Never replace a contributor's branch. */
-export function releaseBranch(root: string, base: string, branch: string, files: FileSet) {
+export function releaseBranch(
+  root: string,
+  base: string,
+  branch: string,
+  files: FileSet,
+  message = "Version packages",
+) {
   const run = (...args: [string, ...string[]]) => git(root, ...args).trim();
   for (const name of [base, branch]) run("check-ref-format", "--branch", name);
   if (base === branch) throw new Error("Choose a release branch different from the base.");
@@ -40,7 +46,7 @@ export function releaseBranch(root: string, base: string, branch: string, files:
     }
     const tree = git(root, { index }, "write-tree").trim();
     if (previous && run("show", "-s", "--format=%T %P", previous) === tree + " " + sha) return;
-    const id = run("commit-tree", tree, "-p", sha, "-m", "Version packages", "-m", marker);
+    const id = run("commit-tree", tree, "-p", sha, "-m", message, "-m", marker);
     run("push", "--force-with-lease=" + ref + ":" + (previous ?? ""), "origin", id + ":" + ref);
   } finally {
     rmSync(dir, { recursive: true, force: true });
