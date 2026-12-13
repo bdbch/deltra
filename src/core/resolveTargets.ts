@@ -18,7 +18,7 @@ export type PlanningPackage<T extends string = string> = {
   channel: string | null;
   group?: { name: string; versioning: "independent" | "fixed" | "linked" };
   dependencies: string[];
-  updatesFor: (versions: Map<string, string>) => Update<T>[];
+  updatesFor: (versions: Map<string, string>, state?: Record<string, Lifecycle>) => Update<T>[];
 };
 const rank = { patch: 1, minor: 2, major: 3 };
 
@@ -101,7 +101,7 @@ export function resolveTargets(
     }
     pending.clear();
     for (const pkg of affected) {
-      for (const update of pkg.updatesFor(versions)) {
+      for (const update of pkg.updatesFor(versions, state)) {
         if (
           update.type &&
           request(candidates.get(pkg.name)!, update.type, update.section + ": " + update.name)

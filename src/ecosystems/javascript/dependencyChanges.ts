@@ -1,3 +1,4 @@
+import type { Lifecycle } from "../../core/lifecycle.js";
 import { prerelease, satisfies, validRange } from "semver";
 import { sections } from "./readProject.js";
 import type { Package, Section } from "./readProject.js";
@@ -7,6 +8,7 @@ export function dependencyChanges(
   pkg: Package,
   versions: Map<string, string>,
   byName: Map<string, Package>,
+  state: Record<string, Lifecycle> = {},
 ) {
   const edits: Update<Section>[] = [];
   for (const section of sections) {
@@ -17,7 +19,9 @@ export function dependencyChanges(
       const workspace = from.startsWith("workspace:");
       const raw = workspace ? from.slice(10) : from;
       const shorthand = workspace && ["*", "^", "~"].includes(raw);
-      const range = shorthand ? (raw === "*" ? "" : raw) + dep.version : raw;
+      const baseline =
+        !pkg.channel && !prerelease(version) ? (state[name]?.baseline ?? dep.version) : dep.version;
+      const range = shorthand ? (raw === "*" ? "" : raw) + baseline : raw;
       if (!validRange(range))
         throw new Error(pkg.name + " has an unsupported internal range for " + name + ": " + from);
       const compatible = satisfies(version, range);
@@ -44,7 +48,7 @@ export function dependencyChanges(
       const major =
         section === "peerDependencies" &&
         !compatible &&
-        Number(version.split(".")[0]) > Number(dep.version.split(".")[0]);
+        Number(version.split(".")[0]) > Number(baseline.split(".")[0]);
       edits.push({
         name,
         section,

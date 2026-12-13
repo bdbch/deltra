@@ -1,3 +1,4 @@
+import type { Lifecycle } from "../../core/lifecycle.js";
 import { sections } from "./readProject.js";
 import type { Package } from "./readProject.js";
 import { dependencyChanges } from "./dependencyChanges.js";
@@ -12,6 +13,7 @@ export function planningPackages(packages: Package[]) {
     dependencies: sections
       .flatMap((key) => Object.keys(pkg.data[key] ?? {}))
       .filter((name) => byName.has(name)),
-    updatesFor: (versions: Map<string, string>) => dependencyChanges(pkg, versions, byName),
+    updatesFor: (versions: Map<string, string>, state?: Record<string, Lifecycle>) =>
+      dependencyChanges(pkg, versions, byName, state),
   }));
 }

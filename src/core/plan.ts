@@ -21,7 +21,7 @@ export function plan<T extends string>(
   const edits = [];
   for (const pkg of packages) {
     const { name, version, channel } = pkg;
-    const updates = pkg.updatesFor(versions);
+    const updates = pkg.updatesFor(versions, state);
     if (updates.some((u) => u.from !== u.to))
       edits.push({ name, updates: updates.filter((u) => u.from !== u.to) });
     const target = targets.get(name);
