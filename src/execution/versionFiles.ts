@@ -6,7 +6,7 @@ import { insertEntry } from "../changelog/insertEntry.js";
 import { formatIntent } from "../deltrafiles/formatIntent.js";
 import { updateLock } from "../ecosystems/javascript/updateLock.js";
 import { FileSet } from "./fileSet.js";
-import type { Prepared } from "./prepare.js";
+import { PRERELEASE_STATE_PATH, type Prepared } from "./prepare.js";
 
 export function versionFiles(
   {
@@ -17,6 +17,7 @@ export function versionFiles(
     consumedIntents,
     partialIntents,
     plan,
+    statePath,
     stateSource,
     configSource,
   }: Prepared,
@@ -75,13 +76,16 @@ export function versionFiles(
         ? formatter.formatRoot(structuredClone(context))
         : formatRoot(plan.releases),
     );
-  const state = ".deltra/state.json";
-  if (files.read(state)?.toString() !== stateSource) throw new Error("Prerelease state changed.");
-  if (!snapshot && releases.size)
+  if (files.read(statePath)?.toString() !== stateSource)
+    throw new Error("Prerelease state changed.");
+  if (!snapshot && releases.size) {
     files.set(
-      state,
+      PRERELEASE_STATE_PATH,
       Object.keys(plan.state.packages).length ? JSON.stringify(plan.state, null, 2) + "\n" : null,
     );
+    // TODO: Remove legacy .deltra/state.json cleanup in a future version.
+    if (statePath !== PRERELEASE_STATE_PATH) files.set(statePath, null);
+  }
   const lock = project.lock && (releases.size || edits.size) ? project.lock : undefined;
   if (lock && !dryRun) updateLock(project, files);
   if (snapshot) return { files, lock, changelogs };

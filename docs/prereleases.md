@@ -2,7 +2,7 @@
 
 ## Run a beta
 
-Set `prerelease: beta` on a group or at the top level. Add a minor note for a package at `1.2.3` and run `version`. Commit `.deltra/state.json` with the manifests. It records the target version, counters and notes needed for the stable changelog.
+Set `prerelease: beta` on a group or at the top level. Add a minor note for a package at `1.2.3` and run `version`. Commit `.deltra/prerelease.json` with the manifests. It records the target version, counters and notes needed for the stable changelog.
 
 | Next action                | Version after `deltra version` |
 | -------------------------- | ------------------------------ |

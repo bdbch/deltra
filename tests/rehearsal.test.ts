@@ -38,7 +38,7 @@ test("rehearse a complete release train without uploading", async () => {
   await release("beta", "0.1.0-beta.0");
   await release("rc", "1.0.0-rc.0", "major");
   await release(null, "1.0.0");
-  expect(existsSync(join(root, ".deltra/state.json"))).toBe(false);
+  expect(existsSync(join(root, ".deltra/prerelease.json"))).toBe(false);
   expect(readFileSync(join(root, "CHANGELOG.md"), "utf8")).toContain(
     "## 1.0.0\n\n- Release minor.\n- Release major.",
   );

@@ -38,7 +38,7 @@ test("preview, enter, fix, switch, return and finalize without new changes", () 
   apply("2.0.0-alpha.2");
   write("deltra.yaml", "{}");
   apply("2.0.0");
-  expect(existsSync(join(root, ".deltra/state.json"))).toBe(false);
+  expect(existsSync(join(root, ".deltra/prerelease.json"))).toBe(false);
   const history = readFileSync(join(root, "CHANGELOG.md"), "utf8");
   expect(history).toStartWith("# Changelog\n\n## 2.0.0\n\n- Remove old API.\n- Fix rendering.");
   const final = before();
@@ -84,11 +84,43 @@ test("reject stale or inconsistent state before changing files", () => {
   const { root, write } = project({ "deltra.yaml": "prerelease: alpha", ".deltra/a.md": major });
   const stage = versionFiles(prepare(root), "2026-01-01", false);
   stage.files.apply();
-  const state = JSON.parse(readFileSync(join(root, ".deltra/state.json"), "utf8"));
+  const state = JSON.parse(readFileSync(join(root, ".deltra/prerelease.json"), "utf8"));
   state.packages.example.counters.alpha = 50;
-  write(".deltra/state.json", state);
-  expect(cli(root, "check").stderr).toContain(".deltra/state.json");
+  write(".deltra/prerelease.json", state);
+  expect(cli(root, "check").stderr).toContain(".deltra/prerelease.json");
   expect(cli(root, "version").status).toBe(1);
+});
+test("migrates legacy .deltra/state.json to .deltra/prerelease.json and rejects duplicates", () => {
+  const legacyState = {
+    schemaVersion: 1,
+    packages: {
+      example: {
+        version: "1.1.0-alpha.0",
+        baseline: "1.0.0",
+        target: "1.1.0",
+        channel: "alpha",
+        counters: { alpha: 0 },
+        entries: [{ id: "init.md", summary: "Initial alpha.", type: "minor" }],
+      },
+    },
+  };
+  const { root, write } = project({
+    "package.json": { name: "example", version: "1.1.0-alpha.0" },
+    "deltra.yaml": "prerelease: alpha",
+    ".deltra/state.json": legacyState,
+    ".deltra/fix.md": "---\nexample: patch\n---\nFix bug.\n",
+  });
+  const res = cli(root, "version", "--json");
+  expect(res.status, res.stderr).toBe(0);
+  expect(existsSync(join(root, ".deltra/state.json"))).toBe(false);
+  expect(existsSync(join(root, ".deltra/prerelease.json"))).toBe(true);
+  expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).version).toBe(
+    "1.1.0-alpha.1",
+  );
+
+  // Having both files present fails clearly.
+  write(".deltra/state.json", legacyState);
+  expect(cli(root, "check").stderr).toContain("Found both .deltra/prerelease.json");
 });
 test("existing alpha can finalize without a state file or pending changes", () => {
   const { root } = project({ "package.json": { name: "example", version: "3.0.0-alpha.53" } });
