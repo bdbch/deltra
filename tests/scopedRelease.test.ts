@@ -442,3 +442,58 @@ test("planTags recovers interrupted publish before tag push via HEAD version dif
   // Guard against empty branch segment.
   expect(() => sanitizeBranchSegment(".")).toThrow("Cannot derive a Git branch name");
 });
+
+test("release-pr per-target mode attaches empty waivers to the first active target only", () => {
+  const baseFiles = {
+    "package.json": { private: true, workspaces: ["packages/*"] },
+    "deltra.yaml": {
+      releasePr: { mode: "per-target" },
+      groups: {
+        core: { packages: ["@acme/core"], versioning: "fixed" },
+        extensions: { packages: ["@acme/ext"], versioning: "fixed" },
+      },
+    },
+    "packages/core/package.json": { name: "@acme/core", version: "1.0.0" },
+    "packages/ext/package.json": { name: "@acme/ext", version: "1.0.0" },
+    ".deltra/test-docs-waiver.md": "---\n---\n\nUpdate docs only.\n",
+  };
+
+  // 1. Both groups active: first active target (core) consumes the waiver; extensions does not.
+  const bothActive = project({
+    ...baseFiles,
+    ".deltra/core.md": '---\n"@acme/core": patch\n---\n\nFix core.\n',
+    ".deltra/ext.md": '---\n"@acme/ext": minor\n---\n\nAdd ext.\n',
+  });
+  const bothRes = cli(bothActive.root, "release-pr", "--dry-run", "--json");
+  expect(bothRes.status, bothRes.stderr).toBe(0);
+  const bothData = JSON.parse(bothRes.stdout);
+  expect(bothData.targets).toHaveLength(2);
+  expect(bothData.targets[0].target).toEqual({ kind: "group", name: "core" });
+  expect(bothData.targets[0].consumed).toEqual(["core.md", "test-docs-waiver.md"]);
+  expect(bothData.targets[0].paths).toContain(".deltra/test-docs-waiver.md");
+  expect(bothData.targets[0].paths).toContain(".deltra/released.json");
+  expect(bothData.targets[0].body).toContain("`test-docs-waiver.md`");
+  expect(bothData.targets[1].target).toEqual({ kind: "group", name: "extensions" });
+  expect(bothData.targets[1].consumed).toEqual(["ext.md"]);
+  expect(bothData.targets[1].paths).not.toContain(".deltra/test-docs-waiver.md");
+  expect(bothData.targets[1].body).not.toContain("`test-docs-waiver.md`");
+
+  // 2. Only the second group active: core is skipped and extensions receives the waiver.
+  const secondOnly = project({
+    ...baseFiles,
+    ".deltra/ext.md": '---\n"@acme/ext": minor\n---\n\nAdd ext.\n',
+  });
+  const secondRes = cli(secondOnly.root, "release-pr", "--dry-run", "--json");
+  expect(secondRes.status, secondRes.stderr).toBe(0);
+  const secondData = JSON.parse(secondRes.stdout);
+  expect(secondData.targets).toHaveLength(1);
+  expect(secondData.targets[0].target).toEqual({ kind: "group", name: "extensions" });
+  expect(secondData.targets[0].consumed).toEqual(["ext.md", "test-docs-waiver.md"]);
+  expect(secondData.targets[0].paths).toContain(".deltra/test-docs-waiver.md");
+
+  // 3. Only the empty waiver exists: no waiver-only target PR is opened.
+  const waiverOnly = project(baseFiles);
+  const waiverRes = cli(waiverOnly.root, "release-pr", "--dry-run", "--json");
+  expect(waiverRes.status, waiverRes.stderr).toBe(0);
+  expect(JSON.parse(waiverRes.stdout).targets).toEqual([]);
+});

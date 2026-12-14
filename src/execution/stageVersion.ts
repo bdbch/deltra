@@ -12,8 +12,9 @@ export async function stageVersion(
   includeReleasePr = false,
   selection?: ReleaseTarget | TargetSelector,
   loaded?: ProjectSnapshot,
+  includeEmptyIntents = false,
 ) {
-  const prepared = prepare(root, snapshot, selection, loaded);
+  const prepared = prepare(root, snapshot, selection, loaded, includeEmptyIntents);
   const formatter = snapshot
     ? {}
     : await loadFormatter(prepared, dryRun, allowFormatter, includeReleasePr);

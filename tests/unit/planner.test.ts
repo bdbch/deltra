@@ -123,3 +123,21 @@ test("planning a long chain visits each dependent a bounded number of times", ()
   const reversed = plan(inputs.reverse(), intents).releases;
   expect(reversed.reverse()).toEqual(releases);
 });
+test("scoped planning only consumes empty waivers when opted in and the target has work", () => {
+  const { root } = project({
+    ...packages,
+    ".deltra/a-waiver.md": "---\n---\nDocs only.\n",
+    ".deltra/b.md": "---\nreact: patch\n---\nFix.\n",
+  });
+  const prepared = prepare(root);
+  const inputs = planningPackages(prepared.project.packages);
+  const reactScope = new Set(["react"]);
+  const vueScope = new Set(["vue"]);
+
+  expect(plan(inputs, prepared.intents, {}, reactScope).consumed).toEqual(["b.md"]);
+  expect(plan(inputs, prepared.intents, {}, reactScope, true).consumed).toEqual([
+    "a-waiver.md",
+    "b.md",
+  ]);
+  expect(plan(inputs, prepared.intents, {}, vueScope, true).consumed).toEqual([]);
+});

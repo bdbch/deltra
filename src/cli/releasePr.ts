@@ -121,6 +121,7 @@ export const releasePr = action(
       const warningSet = new Set(project.warnings);
       const results = [];
       let provider: Provider | undefined;
+      let consumeEmpty = loaded.intents.some((intent) => !Object.keys(intent.changes).length);
       for (const target of targets) {
         const staged = await stageVersion(
           root,
@@ -130,9 +131,11 @@ export const releasePr = action(
           true,
           target,
           loaded,
+          consumeEmpty,
         );
         for (const w of staged.warnings) warningSet.add(w);
         if (!staged.paths.length) continue;
+        consumeEmpty = false;
         const branch = branches.get(target)!;
         const title = targetTitle(target);
         const body = renderPrBody(staged, base, branch);

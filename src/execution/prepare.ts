@@ -43,6 +43,7 @@ export function prepare(
   snapshot?: string,
   selection?: ReleaseTarget | TargetSelector,
   loaded?: ProjectSnapshot,
+  includeEmptyIntents = false,
 ) {
   const { project, intents, state, stateSource, configSource, receiptSource, baseReleased } =
     loaded ?? readSnapshot(root);
@@ -67,7 +68,7 @@ export function prepare(
   const inputs = snapshot
     ? project.packages.map((p) => ({ ...p, channel: "snapshot." + snapshot }))
     : project.packages;
-  const result = plan(planningPackages(inputs), intents, state, scope);
+  const result = plan(planningPackages(inputs), intents, state, scope, includeEmptyIntents);
   if (snapshot) {
     if (
       !result.releases.some((r) => project.packages.some((p) => p.name === r.name && p.publishable))
