@@ -39,10 +39,13 @@ Deltra rejects `latest` for prereleases and refuses to move an existing dist-tag
 
 ## Release pull request
 
-Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request (GitHub) or merge request (GitLab). By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and provider credentials:
+Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request or a GitLab merge request. By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and provider credentials:
 
-- **GitHub (default)**: `GH_TOKEN` or `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
-- **GitLab**: set `provider: gitlab` in `deltra.yaml` or pass `--provider gitlab`. Set `GITLAB_TOKEN` to a token that can create and update merge requests. See [GitLab configuration](configuration.md#gitlab) for self-hosted instances.
+- **GitHub (default):** `GH_TOKEN` or `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
+- **GitLab:** Set `provider: gitlab` in `deltra.yaml` or pass `--provider gitlab`. Set `GITLAB_TOKEN` to a token that can create and update merge requests. See [GitLab configuration](configuration.md#gitlab) for self-hosted instances.
+- **Codeberg, Forgejo, or Gitea:** Set `provider` in `deltra.yaml` or pass `--provider` with `codeberg`, `forgejo`, or `gitea`. Set the matching token (`CODEBERG_TOKEN`, `FORGEJO_TOKEN`, or `GITEA_TOKEN`). Deltra ignores variables for other providers.
+
+For example, set `provider: { type: forgejo, url: "https://git.example.com" }` for a self-hosted Forgejo instance. `FORGEJO_API_URL` overrides `provider.url`, and `FORGEJO_REPOSITORY` overrides the remote's `owner/repository`. Use the same suffixes with `CODEBERG_` or `GITEA_` for those providers.
 
 ```sh
 deltra release-pr --dry-run

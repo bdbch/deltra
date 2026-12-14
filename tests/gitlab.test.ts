@@ -222,7 +222,7 @@ test("provider config defaults to GitHub, supports shorthand and object syntax, 
     readConfig(root, "provider:\n  type: gitlab\n  url: ftp://gitlab.example.com\n"),
   ).toThrow("deltra.yaml");
   expect(() => resolveProvider(root, { type: "github" }, "invalid")).toThrow(
-    'Unknown provider "invalid". Supported providers: github, gitlab.',
+    'Unknown provider "invalid".',
   );
   expect(isProviderSecretEnvVar("GITLAB_TOKEN")).toBe(true);
   expect(isProviderSecretEnvVar("gl_token")).toBe(true);
