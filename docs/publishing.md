@@ -43,6 +43,9 @@ Use `deltra release-pr` to review version bumps and changelogs in a pull request
 
 - GitHub (default) requires `GH_TOKEN` or `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`.
 - For Tangled, set `provider: tangled` in `deltra.yaml`. Set `TANGLED_HANDLE` to your handle or DID and store `TANGLED_APP_PASSWORD` as a CI secret. Deltra reads the repository name from `provider.remote` (default `origin`). If the remote uses an alias, set `TANGLED_REPOSITORY` to `owner/repo`.
+- For Codeberg, Forgejo, or Gitea, set `provider` in `deltra.yaml` or pass `--provider` with `codeberg`, `forgejo`, or `gitea`. Set the matching token (`CODEBERG_TOKEN`, `FORGEJO_TOKEN`, or `GITEA_TOKEN`). Deltra ignores variables for other providers.
+
+For example, set `provider: { type: forgejo, url: "https://git.example.com" }` for a self-hosted Forgejo instance. `FORGEJO_API_URL` overrides `provider.url`, and `FORGEJO_REPOSITORY` overrides the remote's `owner/repository`. Use the same suffixes with `CODEBERG_` or `GITEA_` for those providers.
 
 ```sh
 deltra release-pr --dry-run

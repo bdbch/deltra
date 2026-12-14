@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { codebergProvider, forgejo, forgejoProvider, giteaProvider } from "./forgejo.js";
 import { github, githubProvider } from "./github.js";
 import { extractRemoteHost, providerUrlSchema } from "./remote.js";
 import { tangled, tangledProvider, type TangledProviderOptions } from "./tangled.js";
@@ -17,12 +18,18 @@ export const DEFAULT_PROVIDER = "github" as const;
 /** Per-provider options map. Extend this interface when registering new built-in providers. */
 export interface ProviderOptionsMap {
   github: ProviderOptions;
+  codeberg: ProviderOptions;
+  forgejo: ProviderOptions;
+  gitea: ProviderOptions;
   tangled: TangledProviderOptions;
 }
 
 /** Registered git forge provider identifiers. */
 export const PROVIDER_TYPES = [
   "github",
+  "codeberg",
+  "forgejo",
+  "gitea",
   "tangled",
 ] as const satisfies readonly (keyof ProviderOptionsMap)[];
 
@@ -43,6 +50,9 @@ type ProviderRegistry = {
 
 const providers: ProviderRegistry = {
   github: githubProvider,
+  codeberg: codebergProvider,
+  forgejo: forgejoProvider,
+  gitea: giteaProvider,
   tangled: tangledProvider,
 };
 
@@ -138,7 +148,18 @@ export function resolveProvider(
   return createProvider(root, resolveProviderConfig(configured, override), send, env);
 }
 
-export { extractRemoteHost, github, githubProvider, providerUrlSchema, tangled, tangledProvider };
+export {
+  codebergProvider,
+  extractRemoteHost,
+  forgejo,
+  forgejoProvider,
+  giteaProvider,
+  github,
+  githubProvider,
+  providerUrlSchema,
+  tangled,
+  tangledProvider,
+};
 export type {
   MakeLatest,
   Provider,
