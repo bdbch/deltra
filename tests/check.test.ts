@@ -133,17 +133,27 @@ test("check emits a schema for YAML editors", () => {
   const schema = JSON.parse(result.stdout);
   expect(schema.additionalProperties).toBe(false);
   expect(schema.properties.dependencyUpdates.enum).toEqual(["out-of-range", "always"]);
-  expect(schema.properties.provider.anyOf).toEqual([
-    { type: "string", enum: ["github"] },
-    {
-      type: "object",
-      properties: {
-        type: { type: "string", const: "github" },
-        url: { type: "string", format: "uri" },
-        remote: { type: "string", pattern: "^[^\\s-]\\S*$" },
-      },
-      required: ["type"],
-      additionalProperties: false,
+  expect(schema.properties.provider.anyOf[0].enum).toContain("github");
+  expect(schema.properties.provider.anyOf[0].enum).toContain("tangled");
+  expect(schema.properties.provider.anyOf).toContainEqual({
+    type: "object",
+    properties: {
+      type: { type: "string", const: "github" },
+      url: { type: "string", format: "uri" },
+      remote: { type: "string", pattern: "^[^\\s-]\\S*$" },
     },
-  ]);
+    required: ["type"],
+    additionalProperties: false,
+  });
+  expect(schema.properties.provider.anyOf).toContainEqual({
+    type: "object",
+    properties: {
+      type: { type: "string", const: "tangled" },
+      url: { type: "string", format: "uri" },
+      remote: { type: "string", pattern: "^[^\\s-]\\S*$" },
+      pdsUrl: { type: "string", format: "uri" },
+    },
+    required: ["type"],
+    additionalProperties: false,
+  });
 });

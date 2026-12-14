@@ -39,7 +39,7 @@ Deltra rejects `latest` for prereleases and refuses to move an existing dist-tag
 
 ## Release pull request
 
-Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request. By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and `GH_TOKEN` or `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
+Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request. By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and provider credentials (`GH_TOKEN` or `GITHUB_TOKEN` with `contents: write` and `pull-requests: write` for GitHub, or `TANGLED_HANDLE` and `TANGLED_APP_PASSWORD` for Tangled).
 
 ```sh
 deltra release-pr --dry-run
@@ -63,7 +63,7 @@ deltra publish --release
 deltra publish --github
 ```
 
-- `--release` publishes to the registry, pushes Git tags, and creates forge releases using the configured `provider` (default `github`). Use `--provider <name>` to override it.
+- `--release` publishes to the registry, pushes Git tags, and creates forge releases using the configured `provider` (default `github`). Use `--provider <name>` to override it. For Tangled (`tangled`), `--release` pushes Git tags without creating separate forge release objects.
 - `--github` is a backwards-compatible alias for `--release --provider github`.
 - `--git-tags` publishes and pushes tags without creating forge releases.
 - Without either flag, Deltra leaves Git untouched.
