@@ -39,7 +39,7 @@ groups:
 | `ignore`              | `[]`           | Package names or globs removed from Deltra completely. Managed packages cannot use `workspace:` to depend on ignored packages. |
 | `changedFilePatterns` | all files      | Relative globs counted by `check --since` and `add --since`. Negations (`!`) win.                                              |
 | `formatter`           | built-in       | Path to a [custom changelog and release PR formatter](changelogs.md).                                                          |
-| `provider`            | `github`       | Git forge provider shorthand (`github`) or object `{ type, url?, remote? }`.                                                   |
+| `provider`            | `github`       | Git forge provider shorthand (`github`, `codeberg`, `forgejo`, `gitea`) or object `{ type, url?, remote? }`.                   |
 
 ## Groups (`groups.<name>`)
 
@@ -77,7 +77,7 @@ provider:
 
 | Option            | Default  | Effect                                                                                  |
 | ----------------- | -------- | --------------------------------------------------------------------------------------- |
-| `provider.type`   | `github` | Git forge provider identifier (built-in default: `github`).                             |
+| `provider.type`   | `github` | Git forge provider identifier: `github` (default), `codeberg`, `forgejo`, or `gitea`.   |
 | `provider.url`    | unset    | Optional HTTP(S) API or instance URL for self-hosted forges (no embedded credentials).  |
 | `provider.remote` | `origin` | Git remote name used when pushing release branches, tags, and resolving the repository. |
 

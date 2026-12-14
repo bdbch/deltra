@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { codebergProvider, forgejo, forgejoProvider, giteaProvider } from "./forgejo.js";
 import { github, githubProvider } from "./github.js";
 import { extractRemoteHost, providerUrlSchema } from "./remote.js";
 import type {
@@ -16,10 +17,18 @@ export const DEFAULT_PROVIDER = "github" as const;
 /** Per-provider options map. Extend this interface when registering new built-in providers. */
 export interface ProviderOptionsMap {
   github: ProviderOptions;
+  codeberg: ProviderOptions;
+  forgejo: ProviderOptions;
+  gitea: ProviderOptions;
 }
 
 /** Registered git forge provider identifiers. */
-export const PROVIDER_TYPES = ["github"] as const satisfies readonly (keyof ProviderOptionsMap)[];
+export const PROVIDER_TYPES = [
+  "github",
+  "codeberg",
+  "forgejo",
+  "gitea",
+] as const satisfies readonly (keyof ProviderOptionsMap)[];
 
 /** Supported git forge provider identifier. */
 export type ProviderType = keyof ProviderOptionsMap;
@@ -38,6 +47,9 @@ type ProviderRegistry = {
 
 const providers: ProviderRegistry = {
   github: githubProvider,
+  codeberg: codebergProvider,
+  forgejo: forgejoProvider,
+  gitea: giteaProvider,
 };
 
 const remoteName = z.string().regex(/^[^\s-]\S*$/, "Expected a valid Git remote name.");
@@ -132,7 +144,16 @@ export function resolveProvider(
   return createProvider(root, resolveProviderConfig(configured, override), send, env);
 }
 
-export { extractRemoteHost, github, githubProvider, providerUrlSchema };
+export {
+  codebergProvider,
+  extractRemoteHost,
+  forgejo,
+  forgejoProvider,
+  giteaProvider,
+  github,
+  githubProvider,
+  providerUrlSchema,
+};
 export type {
   MakeLatest,
   Provider,

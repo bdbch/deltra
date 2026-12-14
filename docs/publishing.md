@@ -39,7 +39,10 @@ Deltra rejects `latest` for prereleases and refuses to move an existing dist-tag
 
 ## Release pull request
 
-Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request. By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and `GH_TOKEN` or `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
+Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request. By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and provider credentials:
+
+- **GitHub (default):** `GH_TOKEN` or `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
+- **Codeberg / Forgejo / Gitea:** configure `provider: codeberg` (or `provider: { type: forgejo, url: "https://git.example.com" }`) in `deltra.yaml` or pass `--provider codeberg|forgejo|gitea`, and set `CODEBERG_TOKEN`, `FORGEJO_TOKEN`, or `GITEA_TOKEN` (with optional `*_API_URL` and `*_REPOSITORY` overrides).
 
 ```sh
 deltra release-pr --dry-run
