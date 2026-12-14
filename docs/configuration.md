@@ -77,10 +77,12 @@ provider:
 
 | Option            | Default  | Effect                                                                                  |
 | ----------------- | -------- | --------------------------------------------------------------------------------------- |
-| `provider.type`   | `github` | Git forge provider identifier (`github` or `tangled`; built-in default: `github`).      |
+| `provider.type`   | `github` | Choose `github` or `tangled`.                                                           |
 | `provider.url`    | unset    | Optional HTTP(S) API or instance URL for self-hosted forges (no embedded credentials).  |
 | `provider.remote` | `origin` | Git remote name used when pushing release branches, tags, and resolving the repository. |
-| `provider.pdsUrl` | auto     | Tangled only: optional ATProto PDS base URL override (defaults to DID discovery).       |
+| `provider.pdsUrl` | auto     | For Tangled, override the personal data server (PDS) discovered from your DID.          |
+
+For Tangled, `TANGLED_PDS_URL` overrides `provider.pdsUrl` and `TANGLED_URL` overrides `provider.url`. Deltra uses `https://api.tangled.org` for `https://tangled.org`. For other instances, it uses the site URL for API requests unless you set `TANGLED_API_URL`.
 
 ## Release PRs (`releasePr`) and Releases (`releases`)
 

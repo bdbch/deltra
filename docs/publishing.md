@@ -39,12 +39,16 @@ Deltra rejects `latest` for prereleases and refuses to move an existing dist-tag
 
 ## Release pull request
 
-Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request. By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and provider credentials (`GH_TOKEN` or `GITHUB_TOKEN` with `contents: write` and `pull-requests: write` for GitHub, or `TANGLED_HANDLE` and `TANGLED_APP_PASSWORD` for Tangled).
+Use `deltra release-pr` to review version bumps and changelogs in a pull request. Run from a clean repository root at `<remote>/main` with a Git author and push access.
+
+- GitHub (default) requires `GH_TOKEN` or `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`.
+- For Tangled, set `provider: tangled` in `deltra.yaml`. Set `TANGLED_HANDLE` to your handle or DID and store `TANGLED_APP_PASSWORD` as a CI secret. Deltra reads the repository name from `provider.remote` (default `origin`). If the remote uses an alias, set `TANGLED_REPOSITORY` to `owner/repo`.
 
 ```sh
 deltra release-pr --dry-run
 deltra release-pr
 deltra release-pr --provider github
+deltra release-pr --provider tangled
 deltra release-pr --mode per-target
 deltra release-pr --group core
 ```
@@ -63,7 +67,7 @@ deltra publish --release
 deltra publish --github
 ```
 
-- `--release` publishes to the registry, pushes Git tags, and creates forge releases using the configured `provider` (default `github`). Use `--provider <name>` to override it. For Tangled (`tangled`), `--release` pushes Git tags without creating separate forge release objects.
+- `--release` publishes to the registry and pushes Git tags. GitHub also creates releases. Tangled needs only Git push access for tagging. You can omit `TANGLED_HANDLE` and `TANGLED_APP_PASSWORD` from the publish job.
 - `--github` is a backwards-compatible alias for `--release --provider github`.
 - `--git-tags` publishes and pushes tags without creating forge releases.
 - Without either flag, Deltra leaves Git untouched.
