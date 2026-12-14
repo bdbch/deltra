@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { isScalar, parseDocument } from "yaml";
+import { normalizeProviderConfig } from "../providers/index.js";
 import { configSchema } from "./configSchema.js";
 
 /** Resolve group overrides while preserving an explicit null channel for stable releases. */
@@ -26,6 +27,7 @@ export function readConfig(root: string, source?: string) {
   }
 
   const config = result.data;
+  const provider = normalizeProviderConfig(config.provider);
   const prerelease = config.prerelease ?? null;
   const dependencyUpdates = config.dependencyUpdates ?? "out-of-range";
   const groups = Object.entries(config.groups).map(([name, group]) => ({
@@ -39,5 +41,5 @@ export function readConfig(root: string, source?: string) {
       makeLatest: group.releases?.makeLatest ?? config.releases?.makeLatest,
     },
   }));
-  return { ...config, prerelease, dependencyUpdates, groups };
+  return { ...config, provider, prerelease, dependencyUpdates, groups };
 }

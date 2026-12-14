@@ -3,7 +3,7 @@ import { lstatSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { prerelease } from "semver";
 import type { Package, Project } from "../ecosystems/javascript/readProject.js";
-import type { MakeLatest } from "../providers/github.js";
+import type { MakeLatest } from "../providers/types.js";
 import { git } from "./git.js";
 
 function changedVersionsAtHead(project: Project): Set<string> {
@@ -76,13 +76,18 @@ function resolveMakeLatest(value: boolean | "legacy" | undefined, pre: boolean):
   return "false";
 }
 
-export function planTags(project: Project, withReleases: boolean, published?: Set<string>) {
+export function planTags(
+  project: Project,
+  withReleases: boolean,
+  published?: Set<string>,
+  remoteName = "origin",
+) {
   const { root, config } = project;
   if (git(root, "status", "--porcelain", "--untracked-files=no").trim())
     throw new Error("Commit version changes before tagging.");
   const sha = git(root, "rev-parse", "HEAD").trim();
   const remote = new Map<string, string>();
-  for (const line of git(root, "ls-remote", "--tags", "origin").trim().split("\n")) {
+  for (const line of git(root, "ls-remote", "--tags", remoteName).trim().split("\n")) {
     const [id, ref] = line.split("\t");
     if (ref) remote.set(ref.slice(10).replace(/\^\{\}$/, ""), id!);
   }
@@ -197,7 +202,11 @@ export function planTags(project: Project, withReleases: boolean, published?: Se
     git(root, "check-ref-format", "refs/tags/" + tag);
     if (remote.has(tag) && remote.get(tag) !== sha)
       throw new Error(
-        "Release tag " + tag + " points to another commit. Check origin before publishing.",
+        "Release tag " +
+          tag +
+          " points to another commit. Check " +
+          remoteName +
+          " before publishing.",
       );
     if (!remote.has(tag)) tags.add(tag);
     const pre = pkgs.some((p) => !!prerelease(p.version));
@@ -220,7 +229,11 @@ export function planTags(project: Project, withReleases: boolean, published?: Se
     git(root, "check-ref-format", "refs/tags/" + tag);
     if (remote.has(tag) && remote.get(tag) !== sha)
       throw new Error(
-        "Release tag " + tag + " points to another commit. Check origin before publishing.",
+        "Release tag " +
+          tag +
+          " points to another commit. Check " +
+          remoteName +
+          " before publishing.",
       );
     if (!remote.has(tag)) tags.add(tag);
     const pre = projectBucket.some((p) => !!prerelease(p.version));

@@ -39,6 +39,7 @@ groups:
 | `ignore`              | `[]`           | Package names or globs removed from Deltra completely. Managed packages cannot use `workspace:` to depend on ignored packages. |
 | `changedFilePatterns` | all files      | Relative globs counted by `check --since` and `add --since`. Negations (`!`) win.                                              |
 | `formatter`           | built-in       | Path to a [custom changelog and release PR formatter](changelogs.md).                                                          |
+| `provider`            | `github`       | Git forge provider shorthand (`github`) or object `{ type, url?, remote? }`.                                                   |
 
 ## Groups (`groups.<name>`)
 
@@ -63,7 +64,24 @@ Each package can belong to at most one group. Group values override top-level pr
 | `publish.provenance` | unset               | `true` or `false`. Package `publishConfig.provenance` overrides it. Explicit `true` requires `npm` or `pnpm`.     |
 | `publish.exclude`    | `[]`                | Package names or globs that still receive versions and changelogs, but never publish or get tags.                 |
 
-## Release PRs (`releasePr`) and GitHub Releases (`releases`)
+## Git forge provider (`provider`)
+
+By default, Deltra uses GitHub (`provider: github`) and the `origin` Git remote. Configure `provider` explicitly when targeting a self-hosted API endpoint or a different Git remote:
+
+```yaml
+provider:
+  type: github
+  url: https://github.example.com/api/v3
+  remote: upstream
+```
+
+| Option            | Default  | Effect                                                                                  |
+| ----------------- | -------- | --------------------------------------------------------------------------------------- |
+| `provider.type`   | `github` | Git forge provider identifier (built-in default: `github`).                             |
+| `provider.url`    | unset    | Optional HTTP(S) API or instance URL for self-hosted forges (no embedded credentials).  |
+| `provider.remote` | `origin` | Git remote name used when pushing release branches, tags, and resolving the repository. |
+
+## Release PRs (`releasePr`) and Releases (`releases`)
 
 | Option                | Default                            | Effect                                                                                                                   |
 | --------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |

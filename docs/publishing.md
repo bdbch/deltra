@@ -37,31 +37,35 @@ Override priority (highest first): `--tag`, group `publish.tag`, project `publis
 
 Deltra rejects `latest` for prereleases and refuses to move an existing dist-tag backwards. Use an explicit tag such as `--tag legacy` for maintenance releases.
 
-## GitHub release pull request
+## Release pull request
 
-Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request. Run from a clean repository root at `origin/main` with a Git author, push access, and `GH_TOKEN` or `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
+Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request. By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and `GH_TOKEN` or `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
 
 ```sh
 deltra release-pr --dry-run
 deltra release-pr
+deltra release-pr --provider github
 deltra release-pr --mode per-target
 deltra release-pr --group core
 ```
 
 - Default mode (`single`) creates or updates `deltra/release` without checking it out. Use `--base` and `--branch` for other names.
+- Use `--provider <name>` to override the git forge provider configured in `deltra.yaml`.
 - `per-target` mode maintains one branch (`deltra/release/<target>`) and one PR per affected group or standalone package.
 - Rerunning `release-pr` after a merge rebases remaining open release PRs onto the new `HEAD`.
 - To customize the PR body, implement `formatReleasePr` in a [custom formatter](changelogs.md) and pass `--allow-formatter`.
 
-## Git tags and GitHub Releases
+## Git tags and forge releases
 
 ```sh
-deltra publish --github --dry-run
+deltra publish --release --dry-run
+deltra publish --release
 deltra publish --github
 ```
 
-- `--github` publishes to the registry, pushes Git tags, and creates GitHub Releases.
-- `--git-tags` publishes and pushes tags without creating GitHub Releases.
+- `--release` publishes to the registry, pushes Git tags, and creates forge releases using the configured `provider` (default `github`). Use `--provider <name>` to override it.
+- `--github` is a backwards-compatible alias for `--release --provider github`.
+- `--git-tags` publishes and pushes tags without creating forge releases.
 - Without either flag, Deltra leaves Git untouched.
 - Only packages published in the current run (plus tags already pointing at `HEAD` during a retry) are tagged and released.
 

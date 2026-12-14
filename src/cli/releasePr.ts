@@ -12,7 +12,7 @@ import {
 } from "../execution/targets.js";
 import { stageVersion } from "../execution/stageVersion.js";
 import { releaseBranch } from "../git/releaseBranch.js";
-import { github, type Provider } from "../providers/github.js";
+import { createProvider, resolveProviderConfig, type Provider } from "../providers/index.js";
 import { action, preview } from "./action.js";
 import { describePlan } from "./describePlan.js";
 
@@ -86,7 +86,7 @@ function resolveTargetBranches(prefix: string, targets: ReleaseTarget[]) {
 
 export const releasePr = action(
   "release-pr",
-  "Create or update a GitHub release pull request.",
+  "Create or update a release pull request.",
   {
     base: { type: "string", description: "Base branch (default main)." },
     branch: {
@@ -96,6 +96,10 @@ export const releasePr = action(
     group: { type: "string", description: "Scope the release PR to a configured release group." },
     package: { type: "string", description: "Scope the release PR to a single package." },
     mode: { type: "string", description: "Release PR mode: single or per-target." },
+    provider: {
+      type: "string",
+      description: "Git forge provider (default from deltra.yaml or github).",
+    },
     "allow-formatter": allowFormatter,
     "dry-run": preview,
   },
@@ -110,6 +114,8 @@ export const releasePr = action(
 
     const loaded = readSnapshot(root);
     const { project } = loaded;
+    const providerConfig = resolveProviderConfig(project.config.provider, args.provider);
+    const remote = providerConfig.remote ?? "origin";
     const mode = hasExplicitTarget
       ? "single"
       : (args.mode ?? project.config.releasePr?.mode ?? "single");
@@ -141,8 +147,8 @@ export const releasePr = action(
         const body = renderPrBody(staged, base, branch);
         let url;
         if (!dryRun) {
-          provider ??= github(root);
-          releaseBranch(root, base, branch, staged.files, title);
+          provider ??= createProvider(root, providerConfig);
+          releaseBranch(root, base, branch, staged.files, title, remote);
           url = await provider.pull(base, branch, body, title);
         }
         results.push({
@@ -190,8 +196,8 @@ export const releasePr = action(
     if (paths.length) {
       body = renderPrBody(staged, base, branch);
       if (!dryRun) {
-        const provider = github(root);
-        releaseBranch(root, base, branch, files, title);
+        const provider = createProvider(root, providerConfig);
+        releaseBranch(root, base, branch, files, title, remote);
         url = await provider.pull(base, branch, body, title);
       }
     }

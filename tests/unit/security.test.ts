@@ -4,11 +4,13 @@ import { nativeRegistry, sanitizeOutput } from "../../src/publish/registry.js";
 import { readProject } from "../../src/ecosystems/javascript/readProject.js";
 import { project } from "../project.js";
 
-test("scope GitHub credentials to the provider while keeping registry and OIDC settings", () => {
+test("scope provider credentials to the provider while keeping registry and OIDC settings", () => {
   expect(
     packageManagerEnv({
       GH_TOKEN: "dummy",
       github_token: "dummy",
+      GH_ENTERPRISE_TOKEN: "dummy-ghe",
+      GITHUB_ENTERPRISE_TOKEN: "dummy-ghe-2",
       NODE_AUTH_TOKEN: "npm",
       ACTIONS_ID_TOKEN_REQUEST_TOKEN: "oidc",
     }),
@@ -32,6 +34,7 @@ test("sanitize command stderr without hiding registry errors", () => {
   const raw =
     "\x1b[31mnpm error\x1b[0m code E403\n" +
     "Authorization: Bearer secret-bearer-token\n" +
+    "Authorization: token secret-forge-token\n" +
     "token=npm_1234567890abcdef\n" +
     "oidc=" +
     jwt +
@@ -47,6 +50,7 @@ test("sanitize command stderr without hiding registry errors", () => {
   });
   expect(clean).not.toContain("\x1b[");
   expect(clean).not.toContain("secret-bearer-token");
+  expect(clean).not.toContain("secret-forge-token");
   expect(clean).not.toContain("npm_1234567890abcdef");
   expect(clean).not.toContain(jwt);
   expect(clean).not.toContain("user:pass");

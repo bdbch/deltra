@@ -11,6 +11,7 @@ export function releaseBranch(
   branch: string,
   files: FileSet,
   message = "Version packages",
+  remote = "origin",
 ) {
   const run = (...args: [string, ...string[]]) => git(root, ...args).trim();
   for (const name of [base, branch]) run("check-ref-format", "--branch", name);
@@ -19,15 +20,15 @@ export function releaseBranch(
     throw new Error("Run release-pr from a clean repository root.");
   const sha = run("rev-parse", "HEAD");
   const ref = "refs/heads/" + branch;
-  const refs = run("ls-remote", "--heads", "origin", "refs/heads/" + base, ref)
+  const refs = run("ls-remote", "--heads", remote, "refs/heads/" + base, ref)
     .split("\n")
     .map((line) => line.split("\t"));
   if (!refs.some(([id, key]) => key === "refs/heads/" + base && id === sha))
-    throw new Error("HEAD must match origin/" + base + ".");
+    throw new Error("HEAD must match " + remote + "/" + base + ".");
   const previous = refs.find(([, key]) => key === ref)?.[0];
   const marker = "Deltra-Release: " + base;
   if (previous) {
-    run("fetch", "--no-tags", "--no-write-fetch-head", "origin", ref);
+    run("fetch", "--no-tags", "--no-write-fetch-head", remote, ref);
     if (!run("show", "-s", "--format=%B", previous).endsWith("\n\n" + marker))
       throw new Error("Refusing to overwrite " + branch + ". Choose another --branch.");
   }
@@ -47,7 +48,7 @@ export function releaseBranch(
     const tree = git(root, { index }, "write-tree").trim();
     if (previous && run("show", "-s", "--format=%T %P", previous) === tree + " " + sha) return;
     const id = run("commit-tree", tree, "-p", sha, "-m", message, "-m", marker);
-    run("push", "--force-with-lease=" + ref + ":" + (previous ?? ""), "origin", id + ":" + ref);
+    run("push", "--force-with-lease=" + ref + ":" + (previous ?? ""), remote, id + ":" + ref);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

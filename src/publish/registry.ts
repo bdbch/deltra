@@ -24,7 +24,7 @@ export function sanitizeOutput(text: string, env: NodeJS.ProcessEnv = process.en
   }
   clean = clean
     .replace(/(https?:\/\/)[^/\s@]+@/gi, "$1[REDACTED]@")
-    .replace(/(authorization\s*:\s*(?:bearer|basic)\s+)\S+/gi, "$1[REDACTED]")
+    .replace(/(authorization\s*:\s*(?:bearer|basic|token)\s+)\S+/gi, "$1[REDACTED]")
     .replace(/(\bbearer\s+)[A-Za-z0-9._~+/=-]{6,}/gi, "$1[REDACTED]")
     .replace(/\bnpm_[A-Za-z0-9]{10,}/g, "[REDACTED]")
     .replace(/\b(?:gh[pousr]_[A-Za-z0-9_]{10,}|github_pat_[A-Za-z0-9_]{10,})/g, "[REDACTED]")

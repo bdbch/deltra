@@ -2,7 +2,7 @@ import { snapshotLabel } from "../core/snapshotLabel.js";
 import { withPublishLock } from "../publish/withPublishLock.js";
 import { planTags } from "../git/planTags.js";
 import { git } from "../git/git.js";
-import { github } from "../providers/github.js";
+import { createProvider, resolveProviderConfig } from "../providers/index.js";
 import { action, preview } from "./action.js";
 import { publish } from "../publish/publish.js";
 import { nativeRegistry } from "../publish/registry.js";
@@ -14,8 +14,17 @@ export const publishCommand = action(
   {
     "dry-run": preview,
     snapshot: { type: "string", description: "Require a snapshot built with this label." },
-    "git-tags": { type: "boolean", description: "Push package tags to origin." },
-    github: { type: "boolean", description: "Push tags and reconcile GitHub releases." },
+    "git-tags": { type: "boolean", description: "Push package tags to the Git remote." },
+    release: { type: "boolean", description: "Push tags and reconcile forge releases." },
+    provider: {
+      type: "string",
+      description: "Git forge provider (default from deltra.yaml or github).",
+    },
+    github: {
+      type: "boolean",
+      description:
+        "Push tags and reconcile GitHub releases (alias for --release --provider github).",
+    },
     tag: { type: "string", description: "Override the registry dist-tag." },
     concurrency: { type: "string", description: "Parallel packages per batch (default 4)." },
   },
@@ -23,18 +32,21 @@ export const publishCommand = action(
     const dryRun = !!args["dry-run"];
     const execute = async () => {
       const project = readProject(root);
+      if (args.github && args.provider !== undefined && args.provider !== "github")
+        throw new Error("Cannot combine --github with --provider " + args.provider + ".");
+      const wantRelease = !!(args.release || args.github);
+      const providerFlag = args.provider ?? (args.github ? "github" : undefined);
+      const providerConfig = resolveProviderConfig(project.config.provider, providerFlag);
+      const remote = providerConfig.remote ?? "origin";
       if (
         args.snapshot !== undefined &&
         !project.packages.some((p) => p.publishable && snapshotLabel(p.version) === args.snapshot)
       )
         throw new Error("No publishable snapshot matches this label.");
-      if (
-        (args.github || args["git-tags"]) &&
-        project.packages.some((p) => snapshotLabel(p.version))
-      )
-        throw new Error("Publish snapshots without Git tags or GitHub releases.");
-      const wantTags = !!(args.github || args["git-tags"]);
-      const provider = !dryRun && args.github ? github(root) : undefined;
+      const wantTags = !!(wantRelease || args["git-tags"]);
+      if (wantTags && project.packages.some((p) => snapshotLabel(p.version)))
+        throw new Error("Publish snapshots without Git tags or forge releases.");
+      const provider = !dryRun && wantRelease ? createProvider(root, providerConfig) : undefined;
       let metadata: ReturnType<typeof planTags> | undefined;
       const packages = await publish(
         project,
@@ -44,13 +56,13 @@ export const publishCommand = action(
         args.tag,
         wantTags
           ? (published) => {
-              metadata = planTags(project, !!args.github, published);
+              metadata = planTags(project, wantRelease, published, remote);
             }
           : undefined,
       );
       if (wantTags && !metadata) {
         const published = new Set(packages.filter((p) => p.action !== "skip").map((p) => p.name));
-        metadata = planTags(project, !!args.github, published);
+        metadata = planTags(project, wantRelease, published, remote);
       }
       const planned = metadata;
       if (planned && !dryRun) {
@@ -59,7 +71,7 @@ export const publishCommand = action(
             root,
             "push",
             "--atomic",
-            "origin",
+            remote,
             ...planned.tags.map((tag) => planned.sha + ":refs/tags/" + tag),
           );
         for (const release of planned.releases)
