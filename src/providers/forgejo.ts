@@ -55,8 +55,7 @@ function readRemoteUrl(root: string, remote: string): string {
   }
 }
 
-function resolveApiBase(remoteUrl: string, env: NodeJS.ProcessEnv, configUrl?: string): string {
-  const explicit = env.CODEBERG_API_URL || env.FORGEJO_API_URL || env.GITEA_API_URL || configUrl;
+function resolveApiBase(remoteUrl: string, explicit?: string): string {
   if (explicit) return normalizeApiBase(explicit);
 
   const remote = extractRemoteHost(remoteUrl);
@@ -72,24 +71,23 @@ export function forgejo(
   env: NodeJS.ProcessEnv = process.env,
   options: ForgejoOptions = {},
 ): Provider {
-  const token = env.CODEBERG_TOKEN || env.FORGEJO_TOKEN || env.GITEA_TOKEN;
-  if (!token) throw new Error("Set CODEBERG_TOKEN, FORGEJO_TOKEN, or GITEA_TOKEN.");
+  const type = options.type ?? "forgejo";
+  const prefix = type.toUpperCase();
+  const token = env[`${prefix}_TOKEN`];
+  if (!token) throw new Error(`Set ${prefix}_TOKEN.`);
 
   const remote = options.remote || "origin";
   const remoteUrl = readRemoteUrl(root, remote);
   const repo =
-    env.CODEBERG_REPOSITORY ||
-    env.FORGEJO_REPOSITORY ||
-    env.GITEA_REPOSITORY ||
+    env[`${prefix}_REPOSITORY`] ||
     remoteUrl.replace(/\.git$/, "").match(/[:/]([\w.-]+\/[\w.-]+)$/)?.[1];
   if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo)) {
-    throw new Error(
-      "Set CODEBERG_REPOSITORY, FORGEJO_REPOSITORY, or GITEA_REPOSITORY to owner/repository.",
-    );
+    throw new Error(`Set ${prefix}_REPOSITORY to owner/repository.`);
   }
 
-  const label = formatProviderName(options.type ?? "forgejo");
-  const api = resolveApiBase(remoteUrl, env, options.url) + "/repos/" + repo;
+  const label = formatProviderName(type);
+  const baseUrl = resolveApiBase(remoteUrl, env[`${prefix}_API_URL`] || options.url);
+  const api = baseUrl + "/repos/" + repo;
 
   async function request(path: string, method = "GET", body?: unknown) {
     const response = await send(api + path, {
@@ -129,6 +127,8 @@ export function forgejo(
         page: String(page),
       });
       const pulls = pullListSchema.parse(await request("/pulls?" + query));
+      // Self-hosted instances can cap the page size below the requested limit.
+      if (pulls.length === 0) return undefined;
       const match = pulls.find(
         (pr) =>
           pr.base.ref === base &&
@@ -137,7 +137,6 @@ export function forgejo(
           (!pr.head.repo?.full_name || pr.head.repo.full_name.toLowerCase() === normalizedRepo),
       );
       if (match) return match;
-      if (pulls.length < PAGE_SIZE) return undefined;
     }
   }
 

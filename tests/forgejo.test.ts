@@ -110,7 +110,7 @@ test("Codeberg creates once, updates changed notes, ignores fork PRs, and reuses
   });
 });
 
-test("Forgejo paginates open pull requests when searching for an existing release PR", async () => {
+test.each([10, 50])("Forgejo finds the release PR after a page of %i pulls", async (pageSize) => {
   const { root } = project();
   git(root, "init", "-q");
   git(root, "remote", "add", "origin", "https://git.example.com/team/app.git");
@@ -124,7 +124,7 @@ test("Forgejo paginates open pull requests when searching for an existing releas
         pages.push(page);
         if (page === "1") {
           return Response.json(
-            Array.from({ length: 50 }, (_, i) => ({
+            Array.from({ length: pageSize }, (_, i) => ({
               number: i + 1,
               title: "PR " + i,
               body: "other",
@@ -213,15 +213,40 @@ test("Forgejo resolves self-hosted API URLs from config, env vars, and custom re
   ]);
 });
 
+test("each forge uses only its own token, API URL, and repository", async () => {
+  const { root } = project();
+  const types = ["codeberg", "forgejo", "gitea"] as const;
+  const env: NodeJS.ProcessEnv = {};
+  for (const type of types) {
+    const prefix = type.toUpperCase();
+    env[`${prefix}_TOKEN`] = type;
+    env[`${prefix}_API_URL`] = `https://${type}.example`;
+    env[`${prefix}_REPOSITORY`] = `demo/${type}`;
+  }
+
+  for (const type of types) {
+    const provider = resolveProvider(
+      root,
+      { type },
+      undefined,
+      async (url, options) => {
+        expect(url).toBe(`https://${type}.example/api/v1/repos/demo/${type}/releases/tags/v1`);
+        expect(new Headers(options.headers).get("authorization")).toBe(`token ${type}`);
+        return Response.json({});
+      },
+      env,
+    );
+    await provider.release("v1", "notes", false, "sha");
+  }
+});
+
 test("Forgejo surfaces clear errors for missing credentials, invalid repository, and HTTP failures", async () => {
   const { root } = project();
   git(root, "init", "-q");
 
-  expect(() => forgejo(root, fetch, {})).toThrow(
-    "Set CODEBERG_TOKEN, FORGEJO_TOKEN, or GITEA_TOKEN.",
-  );
-  expect(() => forgejo(root, fetch, { CODEBERG_TOKEN: "secret" })).toThrow(
-    "Set CODEBERG_REPOSITORY, FORGEJO_REPOSITORY, or GITEA_REPOSITORY to owner/repository.",
+  expect(() => forgejo(root, fetch, { CODEBERG_TOKEN: "secret" })).toThrow("Set FORGEJO_TOKEN.");
+  expect(() => forgejo(root, fetch, { FORGEJO_TOKEN: "secret" })).toThrow(
+    "Set FORGEJO_REPOSITORY to owner/repository.",
   );
 
   const failing = forgejo(
