@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-alpha.1
+
+- Fix empty waiver Deltrafiles not being consumed in `per-target` release PR mode by attaching pending waivers to the first active target PR.
+
 ## 1.0.0-alpha.0
 
 - Initial release of Deltra for versioning, changelog generation, prereleases, snapshots, and publishing across JavaScript and TypeScript single packages and workspaces.

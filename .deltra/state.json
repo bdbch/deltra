@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "packages": {
     "@deltra/cli": {
-      "version": "1.0.0-alpha.0",
+      "version": "1.0.0-alpha.1",
       "baseline": "0.0.0",
       "target": "1.0.0",
       "channel": "alpha",
       "counters": {
-        "alpha": 0
+        "alpha": 1
       },
       "entries": [
         {
@@ -34,6 +34,11 @@
           "id": "scoped-release-prs.md",
           "summary": "Add scoped releases (`--group`, `--package`), configurable `releasePr.mode` (`single` or `per-target`) for per-group/per-package release PRs with partial multi-package note consumption and cross-target dependency propagation, and align `publish --github` to tag/release only published targets with readable group tag templates, rendered changelog bodies, and per-group `makeLatest`.",
           "type": "minor"
+        },
+        {
+          "id": "consume-pending-empty-waiver-deltrafiles-on-the-5b649996.md",
+          "summary": "Fix empty waiver Deltrafiles not being consumed in `per-target` release PR mode by attaching pending waivers to the first active target PR.",
+          "type": "patch"
         }
       ]
     }
