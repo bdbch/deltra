@@ -17,7 +17,7 @@ deltra status
 
 `deltra status` prints `1.2.3 -> 1.2.4`. `package.json` is still `1.2.3`.
 
-Commit `deltra.yaml` and the new Markdown file under `.deltra/` with your code. After your first release, also keep `.deltra/released.json` in Git so Deltra can catch notes accidentally restored by a merge.
+Commit `deltra.yaml` and the new Markdown file under `.deltra/` with your code.
 
 In a monorepo, run `deltra add` interactively or pass `--package @acme/core` or `--group core`. One note can bump multiple packages at different levels:
 

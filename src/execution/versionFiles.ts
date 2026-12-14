@@ -19,8 +19,6 @@ export function versionFiles(
     plan,
     stateSource,
     configSource,
-    receiptSource,
-    released,
   }: Prepared,
   date: string,
   dryRun: boolean,
@@ -87,11 +85,9 @@ export function versionFiles(
   const lock = project.lock && (releases.size || edits.size) ? project.lock : undefined;
   if (lock && !dryRun) updateLock(project, files);
   if (snapshot) return { files, lock, changelogs };
-  const receipt = ".deltra/released.json";
-  if (files.read(receipt)?.toString() !== receiptSource)
-    throw new Error("Release history changed during planning.");
-  if (consumedIntents.length || (releases.size && released.size))
-    files.set(receipt, JSON.stringify([...released].sort(), null, 2) + "\n");
+  // TODO: Remove legacy .deltra/released.json cleanup in a future version.
+  if (releases.size || edits.size || consumedIntents.length || partialIntents.length)
+    files.set(".deltra/released.json", null);
   for (const intent of consumedIntents) {
     const path = ".deltra/" + intent.id;
     if (files.read(path)?.toString() !== intent.source)

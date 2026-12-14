@@ -1,6 +1,4 @@
 import { snapshotLabel } from "../core/snapshotLabel.js";
-import { z } from "zod";
-import { FileSet } from "./fileSet.js";
 import { publishDependencies } from "../ecosystems/javascript/publishDependencies.js";
 import { readConfig } from "../config/readConfig.js";
 import { planningPackages } from "../ecosystems/javascript/planningPackages.js";
@@ -32,9 +30,7 @@ export function readSnapshot(root: string) {
       "Invalid .deltra/state.json. Restore the state from the last successful version commit.",
     );
   }
-  const receiptSource = new FileSet(root).read(".deltra/released.json")?.toString();
-  const baseReleased = z.array(z.string()).parse(JSON.parse(receiptSource ?? "[]"));
-  return { project, intents, state, stateSource, configSource, receiptSource, baseReleased };
+  return { project, intents, state, stateSource, configSource };
 }
 
 export type Prepared = ReturnType<typeof prepare>;
@@ -45,18 +41,10 @@ export function prepare(
   loaded?: ProjectSnapshot,
   includeEmptyIntents = false,
 ) {
-  const { project, intents, state, stateSource, configSource, receiptSource, baseReleased } =
-    loaded ?? readSnapshot(root);
+  const { project, intents, state, stateSource, configSource } = loaded ?? readSnapshot(root);
   const target =
     selection && "packages" in selection ? selection : resolveReleaseTarget(project, selection);
   const scope = target?.packages;
-  const released = new Set(baseReleased);
-  for (const note of intents)
-    if (released.has(note.id))
-      throw new Error(
-        note.id +
-          " was already released. Remove the duplicate or give a new note a unique filename.",
-      );
   if (project.packages.some((p) => snapshotLabel(p.version)))
     throw new Error("Use a fresh checkout after publishing a snapshot.");
   if (snapshot !== undefined) {
@@ -80,12 +68,6 @@ export function prepare(
   }
   const consumedIds = new Set(result.consumed);
   const partialIds = new Set(result.partial);
-  const remainingIds = new Set(
-    intents.filter((note) => !consumedIds.has(note.id)).map((note) => note.id),
-  );
-  for (const entry of Object.values(state))
-    for (const note of entry.entries) if (!remainingIds.has(note.id)) released.add(note.id);
-  for (const id of consumedIds) released.add(id);
   const packages = new Map(project.packages.map((p) => [p.name, p]));
   const versions = new Map(result.releases.map((r) => [r.name, r.newVersion]));
   for (const name of versions.keys()) publishDependencies(packages.get(name)!, packages, versions);
@@ -99,8 +81,6 @@ export function prepare(
     partialIntents: intents.filter((note) => partialIds.has(note.id)),
     stateSource,
     configSource,
-    receiptSource,
-    released,
     plan: result,
   };
 }

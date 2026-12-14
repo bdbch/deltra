@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { project } from "./project.js";
 import { cli } from "./cli.js";
@@ -94,10 +94,24 @@ test("a restored prerelease note cannot advance the counter a second time", () =
     "1.1.0-alpha.0",
   );
 });
-test("restoring a consumed stable note cannot release the same change twice", () => {
-  const note = "---\nexample: patch\n---\nFix.\n";
-  const { root, write } = project({ ".deltra/n.md": note });
+test("version does not create released.json and removes legacy released.json on release", () => {
+  const { root, write } = project({
+    ".deltra/n.md": "---\nexample: patch\n---\nFix.\n",
+  });
   expect(cli(root, "version").status).toBe(0);
-  write(".deltra/n.md", note);
-  expect(cli(root, "version").stderr).toContain("already released");
+  expect(existsSync(join(root, ".deltra/released.json"))).toBe(false);
+
+  // Legacy released.json alone does not trigger an empty release.
+  write(".deltra/released.json", ["n.md"]);
+  const idle = cli(root, "version", "--json");
+  expect(idle.status).toBe(0);
+  expect(JSON.parse(idle.stdout).paths).toEqual([]);
+  expect(existsSync(join(root, ".deltra/released.json"))).toBe(true);
+
+  // On the next actual release, legacy released.json is automatically removed.
+  write(".deltra/next.md", "---\nexample: patch\n---\nAnother fix.\n");
+  const next = cli(root, "version", "--json");
+  expect(next.status).toBe(0);
+  expect(JSON.parse(next.stdout).paths).toContain(".deltra/released.json");
+  expect(existsSync(join(root, ".deltra/released.json"))).toBe(false);
 });

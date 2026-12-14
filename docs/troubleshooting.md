@@ -2,7 +2,7 @@
 
 ## A note was already released
 
-Check the filename against `.deltra/released.json` and `.deltra/state.json`. Remove a duplicate restored by a merge. Use `deltra add` for a genuinely new change.
+Check the filename against `.deltra/state.json`. Remove a duplicate restored by a merge. Use `deltra add` for a genuinely new change.
 
 ## A stable package would publish a prerelease dependency
 

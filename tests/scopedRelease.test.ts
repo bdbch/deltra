@@ -89,7 +89,7 @@ test("scoped version and status isolate one group or standalone package and trim
   expect(aiPlan.releases[0].newVersion).toBe("1.1.0-beta.0");
   expect(aiPlan.partial).toEqual(["shared.md"]);
 
-  // Release ai (prerelease) first: trims shared.md instead of deleting it, does not mark shared.md in released.json.
+  // Release ai (prerelease) first: trims shared.md instead of deleting it.
   const aiVersion = cli(root, "version", "--group", "ai", "--json");
   expect(aiVersion.status, aiVersion.stderr).toBe(0);
   expect(
@@ -104,7 +104,7 @@ test("scoped version and status isolate one group or standalone package and trim
   expect(trimmed).not.toContain("@acme/ai-core");
   expect(trimmed).toContain("Shared fix across groups.");
 
-  // Now release review: consumes the remaining entry, deletes shared.md, and records it in released.json.
+  // Now release review: consumes the remaining entry and deletes shared.md.
   const reviewVersion = cli(root, "version", "--group", "review", "--json");
   expect(reviewVersion.status, reviewVersion.stderr).toBe(0);
   expect(
@@ -114,9 +114,7 @@ test("scoped version and status isolate one group or standalone package and trim
     JSON.parse(readFileSync(join(root, "packages/review-ui/package.json"), "utf8")).version,
   ).toBe("1.0.1");
   expect(existsSync(join(root, ".deltra/shared.md"))).toBe(false);
-  expect(JSON.parse(readFileSync(join(root, ".deltra/released.json"), "utf8"))).toContain(
-    "shared.md",
-  );
+  expect(existsSync(join(root, ".deltra/released.json"))).toBe(false);
   // Standalone ext note is still untouched.
   expect(existsSync(join(root, ".deltra/ext.md"))).toBe(true);
 
@@ -471,7 +469,7 @@ test("release-pr per-target mode attaches empty waivers to the first active targ
   expect(bothData.targets[0].target).toEqual({ kind: "group", name: "core" });
   expect(bothData.targets[0].consumed).toEqual(["core.md", "test-docs-waiver.md"]);
   expect(bothData.targets[0].paths).toContain(".deltra/test-docs-waiver.md");
-  expect(bothData.targets[0].paths).toContain(".deltra/released.json");
+  expect(bothData.targets[0].paths).not.toContain(".deltra/released.json");
   expect(bothData.targets[0].body).toContain("`test-docs-waiver.md`");
   expect(bothData.targets[1].target).toEqual({ kind: "group", name: "extensions" });
   expect(bothData.targets[1].consumed).toEqual(["ext.md"]);
