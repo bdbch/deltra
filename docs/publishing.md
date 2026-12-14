@@ -42,7 +42,7 @@ Deltra rejects `latest` for prereleases and refuses to move an existing dist-tag
 Use `deltra release-pr` instead of `deltra version` to review version bumps and changelogs in a pull request (GitHub) or merge request (GitLab). By default, Deltra targets GitHub (`--provider github` or `provider` in `deltra.yaml`). Run from a clean repository root at `<remote>/main` with a Git author, push access, and provider credentials:
 
 - **GitHub (default)**: `GH_TOKEN` or `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`).
-- **GitLab**: configure `provider: gitlab` (or `{ type: gitlab, url: https://gitlab.example.com }`) in `deltra.yaml` or pass `--provider gitlab`, and set `GITLAB_TOKEN` (or `CI_JOB_TOKEN` in GitLab CI for releases).
+- **GitLab**: set `provider: gitlab` in `deltra.yaml` or pass `--provider gitlab`. Set `GITLAB_TOKEN` to a token that can create and update merge requests. See [GitLab configuration](configuration.md#gitlab) for self-hosted instances.
 
 ```sh
 deltra release-pr --dry-run
@@ -67,6 +67,7 @@ deltra publish --github
 ```
 
 - `--release` publishes to the registry, pushes Git tags, and creates forge releases using the configured `provider` (default `github`). Use `--provider <name>` to override it.
+- For GitLab releases, Deltra uses `GITLAB_TOKEN` first and falls back to `CI_JOB_TOKEN` in GitLab CI. Git still needs permission to push tags.
 - `--github` is a backwards-compatible alias for `--release --provider github`.
 - `--git-tags` publishes and pushes tags without creating forge releases.
 - Without either flag, Deltra leaves Git untouched.

@@ -148,6 +148,7 @@ export const releasePr = action(
         let url;
         if (!dryRun) {
           provider ??= createProvider(root, providerConfig);
+          provider.validatePull?.();
           releaseBranch(root, base, branch, staged.files, title, remote);
           url = await provider.pull(base, branch, body, title);
         }
@@ -197,6 +198,7 @@ export const releasePr = action(
       body = renderPrBody(staged, base, branch);
       if (!dryRun) {
         const provider = createProvider(root, providerConfig);
+        provider.validatePull?.();
         releaseBranch(root, base, branch, files, title, remote);
         url = await provider.pull(base, branch, body, title);
       }

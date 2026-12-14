@@ -81,6 +81,20 @@ provider:
 | `provider.url`    | unset    | Optional HTTP(S) API or instance URL for self-hosted forges (no embedded credentials).  |
 | `provider.remote` | `origin` | Git remote name used when pushing release branches, tags, and resolving the repository. |
 
+### GitLab
+
+Use `provider: gitlab` for GitLab.com. For a self-hosted instance, set the instance URL or the full API v4 URL.
+
+```yaml
+provider:
+  type: gitlab
+  url: https://gitlab.example.com
+```
+
+Deltra checks `GITLAB_API_URL`, `GITLAB_URL`, `provider.url`, `CI_API_V4_URL`, and `CI_SERVER_URL` in that order. If none are set, it uses `https://gitlab.com/api/v4`. Set `GITLAB_API_URL` to the full API URL, including `/api/v4`.
+
+Set `GITLAB_PROJECT` to a project path such as `group/subgroup/project` or a numeric project ID. Otherwise, Deltra checks `CI_PROJECT_PATH`, then `CI_PROJECT_ID`, then the configured Git remote.
+
 ## Release PRs (`releasePr`) and Releases (`releases`)
 
 | Option                | Default                            | Effect                                                                                                                   |

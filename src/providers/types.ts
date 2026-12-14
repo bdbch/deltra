@@ -16,6 +16,8 @@ export interface ProviderOptions {
 
 /** Contract implemented by git forge providers for release PRs and forge releases. */
 export interface Provider {
+  /** Check credentials before pushing a release branch. */
+  validatePull?(): void;
   pull(base: string, branch: string, body: string, title?: string): Promise<string>;
   release(
     tag: string,

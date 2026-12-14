@@ -93,8 +93,15 @@ export function gitlab(
     return response.json();
   }
 
+  function validatePull() {
+    if (!privateToken)
+      throw new Error("Set GITLAB_TOKEN to create or update GitLab merge requests.");
+  }
+
   return {
+    validatePull,
     async pull(base, branch, body, title = "Version packages") {
+      validatePull();
       const safeBody = truncatePrBody(body);
       const query = new URLSearchParams({
         state: "opened",
@@ -105,12 +112,15 @@ export function gitlab(
         .array(
           z.object({
             iid: z.number(),
+            source_project_id: z.number().nullable(),
+            target_project_id: z.number(),
             title: z.string().optional(),
             description: z.string().nullable(),
             web_url: z.string(),
           }),
         )
-        .parse(await request("/merge_requests?" + query))[0];
+        .parse(await request("/merge_requests?" + query))
+        .find((mr) => mr.source_project_id === mr.target_project_id);
       if (
         existing?.description === safeBody &&
         (existing.title === undefined || existing.title === title)

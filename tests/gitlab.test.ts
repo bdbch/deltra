@@ -14,6 +14,36 @@ import { git } from "../src/git/git.js";
 import { project } from "./project.js";
 import { cli } from "./cli.js";
 
+test("GitLab ignores fork MRs when creating and updating a release MR", async () => {
+  const fork = {
+    iid: 4,
+    source_project_id: 66,
+    target_project_id: 7,
+    description: "Fork changes",
+    web_url: "fork-url",
+  };
+  const writes: string[] = [];
+  const provider = gitlab(
+    ".",
+    async (url, options) => {
+      if (options.method === "GET") {
+        const local = { ...fork, iid: 5, source_project_id: 7, web_url: "local-url" };
+        return Response.json(writes.length ? [fork, local] : [fork]);
+      }
+      writes.push(options.method + " " + new URL(url).pathname);
+      return Response.json({ web_url: "local-url" });
+    },
+    { GITLAB_TOKEN: "test", GITLAB_PROJECT: "7" },
+  );
+
+  await provider.pull("main", "deltra/release", "v1");
+  await provider.pull("main", "deltra/release", "v2");
+  expect(writes).toEqual([
+    "POST /api/v4/projects/7/merge_requests",
+    "PUT /api/v4/projects/7/merge_requests/5",
+  ]);
+});
+
 test("GitLab creates once, updates changed MR notes and reuses an existing release", async () => {
   const { root } = project();
   git(root, "init", "-q");
@@ -30,8 +60,9 @@ test("GitLab creates once, updates changed MR notes and reuses an existing relea
       expect((options.headers as Record<string, string>)["PRIVATE-TOKEN"]).toBe("glpat-fake");
       if (options.method === "GET") {
         if (url.includes("/merge_requests?")) {
+          const mr = { iid: 7, title, description, web_url: "mr-url" };
           return Response.json(
-            description ? [{ iid: 7, title, description, web_url: "mr-url" }] : [],
+            description ? [{ ...mr, source_project_id: 1, target_project_id: 1 }] : [],
           );
         }
         return Response.json({}, { status: published ? 200 : 404 });
@@ -99,6 +130,10 @@ test("GitLab supports CI_JOB_TOKEN, CI_PROJECT_PATH/ID, and self-hosted base URL
     },
   );
 
+  await expect(provider.pull("main", "deltra/release", "notes")).rejects.toThrow(
+    "Set GITLAB_TOKEN",
+  );
+  expect(seen).toHaveLength(0);
   await provider.release("v1.0.0", "Release notes", false, "deadbeef");
   expect(seen[0]?.url).toBe("https://gitlab.internal.example/api/v4/projects/42/releases/v1.0.0");
   expect(seen[0]?.headers["JOB-TOKEN"]).toBe("job-secret");
@@ -282,6 +317,8 @@ test("CLI release-pr and publish --release work end-to-end with GitLab provider"
             .filter((mr) => mr.source_branch === source && mr.target_branch === target)
             .map((mr) => ({
               ...mr,
+              source_project_id: 1,
+              target_project_id: 1,
               web_url: "https://gitlab.local/demo/pkg/-/merge_requests/" + mr.iid,
             })),
         ),
@@ -358,7 +395,7 @@ test("CLI release-pr and publish --release work end-to-end with GitLab provider"
     git(root, "commit", "-q", "-m", "initial");
     git(root, "push", "-q", "-u", "origin", "main");
 
-    async function runCli(...args: string[]) {
+    async function runCli(token: string, ...args: string[]) {
       const child = Bun.spawn(
         [
           process.execPath,
@@ -373,7 +410,8 @@ test("CLI release-pr and publish --release work end-to-end with GitLab provider"
           env: {
             ...process.env,
             CI: "true",
-            GITLAB_TOKEN: "glpat-test",
+            GITLAB_TOKEN: token,
+            CI_JOB_TOKEN: "job-test",
             GITLAB_PROJECT: "demo/pkg",
           },
           stdout: "pipe",
@@ -385,12 +423,15 @@ test("CLI release-pr and publish --release work end-to-end with GitLab provider"
         new Response(child.stderr).text(),
         child.exited,
       ]);
-      expect(code, stderr || stdout).toBe(0);
+      if (code !== 0) throw new Error(stderr || stdout);
       return JSON.parse(stdout);
     }
 
-    // 1. Open GitLab release MR
-    const prData = await runCli("release-pr");
+    for (const mode of ["single", "per-target"]) {
+      await expect(runCli("", "release-pr", "--mode", mode)).rejects.toThrow("Set GITLAB_TOKEN");
+      expect(git(root, "ls-remote", "--heads", "origin", "deltra/*")).toBe("");
+    }
+    const prData = await runCli("glpat-test", "release-pr");
     expect(prData.url).toBe("https://gitlab.local/demo/pkg/-/merge_requests/1");
     expect(mrs).toHaveLength(1);
     expect(mrs[0]?.source_branch).toBe("deltra/release");
@@ -402,7 +443,7 @@ test("CLI release-pr and publish --release work end-to-end with GitLab provider"
     git(root, "push", "-q", "origin", "main");
 
     // 3. Publish and create GitLab release (then verify retry is idempotent)
-    const pubData = await runCli("publish", "--release");
+    const pubData = await runCli("", "publish", "--release");
     expect(pubData.packages[0]).toMatchObject({
       name: "gitlab-demo",
       version: "1.1.0",
@@ -413,7 +454,7 @@ test("CLI release-pr and publish --release work end-to-end with GitLab provider"
     expect(releases[0]?.tag_name).toBe("v1.1.0");
     expect(releases[0]?.description).toContain("Add GitLab support.");
 
-    const retryData = await runCli("publish", "--release");
+    const retryData = await runCli("", "publish", "--release");
     expect(retryData.packages[0]).toMatchObject({ name: "gitlab-demo", action: "skip" });
     expect(releases).toHaveLength(1);
   } finally {
