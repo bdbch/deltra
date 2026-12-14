@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readConfig } from "../src/config/readConfig.js";
+import { PROVIDER_TYPES } from "../src/providers/index.js";
 
 const cli = fileURLToPath(new URL("../src/cli/index.ts", import.meta.url));
 let cwd: string;
@@ -134,16 +135,16 @@ test("check emits a schema for YAML editors", () => {
   expect(schema.additionalProperties).toBe(false);
   expect(schema.properties.dependencyUpdates.enum).toEqual(["out-of-range", "always"]);
   expect(schema.properties.provider.anyOf).toEqual([
-    { type: "string", enum: ["github"] },
-    {
+    { type: "string", enum: [...PROVIDER_TYPES] },
+    ...PROVIDER_TYPES.map((type) => ({
       type: "object",
       properties: {
-        type: { type: "string", const: "github" },
+        type: { type: "string", const: type },
         url: { type: "string", format: "uri" },
         remote: { type: "string", pattern: "^[^\\s-]\\S*$" },
       },
       required: ["type"],
       additionalProperties: false,
-    },
+    })),
   ]);
 });
