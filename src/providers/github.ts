@@ -1,32 +1,35 @@
 import { truncatePrBody } from "../changelog/formatReleasePr.js";
 import { git } from "../git/git.js";
 import { z } from "zod";
-export type MakeLatest = "true" | "false" | "legacy";
-export interface Provider {
-  pull(base: string, branch: string, body: string, title?: string): Promise<string>;
-  release(
-    tag: string,
-    body: string,
-    prerelease: boolean,
-    sha: string,
-    makeLatest?: MakeLatest,
-  ): Promise<void>;
-}
+import type {
+  MakeLatest,
+  Provider,
+  ProviderDefinition,
+  ProviderFetch,
+  ProviderOptions,
+} from "./types.js";
 
+export type { MakeLatest, Provider };
+
+/** Create a GitHub git forge provider backed by the GitHub REST API. */
 export function github(
   root: string,
-  send: (url: string, options: RequestInit) => Promise<Response> = fetch,
+  send: ProviderFetch = fetch,
   env: NodeJS.ProcessEnv = process.env,
+  options: ProviderOptions = {},
 ): Provider {
   const token = env.GH_TOKEN || env.GITHUB_TOKEN;
   if (!token) throw new Error("Set GH_TOKEN or GITHUB_TOKEN.");
-  const url = git(root, "remote", "get-url", "origin").trim();
+  const remote = options.remote || "origin";
+  const url = git(root, "remote", "get-url", remote).trim();
   const repo =
     env.GITHUB_REPOSITORY ?? url.replace(/\.git$/, "").match(/[:/]([\w.-]+\/[\w.-]+)$/)?.[1];
   if (!repo || !/^[\w.-]+\/[\w.-]+$/.test(repo))
     throw new Error("Set GITHUB_REPOSITORY to owner/repository.");
   const api =
-    (env.GITHUB_API_URL || "https://api.github.com").replace(/\/$/, "") + "/repos/" + repo;
+    (env.GITHUB_API_URL || options.url || "https://api.github.com").replace(/\/$/, "") +
+    "/repos/" +
+    repo;
   async function request(path: string, method = "GET", body?: unknown) {
     const response = await send(api + path, {
       method,
@@ -96,3 +99,10 @@ export function github(
     },
   };
 }
+
+/** Provider registration metadata for GitHub. */
+export const githubProvider: ProviderDefinition<"github", ProviderOptions> = {
+  name: "github",
+  envSecrets: ["GH_TOKEN", "GITHUB_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN"],
+  create: ({ root, options, send, env }) => github(root, send, env, options),
+};

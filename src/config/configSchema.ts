@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { providerConfigSchema } from "../providers/index.js";
 
 const name = z.string().regex(/\S/, "Expected a nonempty name.");
 const identifier = /(?:0|[1-9]\d*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)/.source;
@@ -42,6 +43,7 @@ export const configSchema = z.strictObject({
     })
     .optional(),
   formatter: name.optional(),
+  provider: providerConfigSchema.optional(),
   includeRoot: z.boolean().optional(),
   groups: z.record(name, group).default({}),
   changedFilePatterns: z.array(name).min(1).optional(),
