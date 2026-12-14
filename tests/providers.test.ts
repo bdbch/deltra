@@ -46,12 +46,14 @@ test.each([
 
 test("provider registry defaults to GitHub and validates provider names", () => {
   expect(DEFAULT_PROVIDER).toBe("github");
-  expect(PROVIDER_TYPES).toEqual(["github"]);
+  expect(PROVIDER_TYPES).toEqual(["github", "gitlab"]);
   expect(isProviderType("github")).toBe(true);
-  expect(isProviderType("gitlab")).toBe(false);
+  expect(isProviderType("gitlab")).toBe(true);
+  expect(isProviderType("unknown")).toBe(false);
   expect(parseProviderType("github")).toBe("github");
+  expect(parseProviderType("gitlab")).toBe("gitlab");
   expect(() => parseProviderType("unknown")).toThrow(
-    'Unknown provider "unknown". Supported providers: github.',
+    'Unknown provider "unknown". Supported providers: github, gitlab.',
   );
   expect(normalizeProviderConfig()).toEqual({ type: "github" });
   expect(normalizeProviderConfig("github")).toEqual({ type: "github" });

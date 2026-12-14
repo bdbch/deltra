@@ -76,8 +76,8 @@ test.each([
   ["null", "object"],
   ['""', "object"],
   ["unknown: true", "unknown"],
-  ["provider: gitlab", "provider"],
-  ["provider: { type: gitlab }", "provider"],
+  ["provider: unknown", "provider"],
+  ["provider: { type: unknown }", "provider"],
   ["provider: { type: github, url: ftp://example.com }", "provider"],
   ["provider: { type: github, url: https://user:pass@ghe.example.com }", "provider"],
   ["provider: { type: github, remote: '   ' }", "provider"],
@@ -134,11 +134,21 @@ test("check emits a schema for YAML editors", () => {
   expect(schema.additionalProperties).toBe(false);
   expect(schema.properties.dependencyUpdates.enum).toEqual(["out-of-range", "always"]);
   expect(schema.properties.provider.anyOf).toEqual([
-    { type: "string", enum: ["github"] },
+    { type: "string", enum: ["github", "gitlab"] },
     {
       type: "object",
       properties: {
         type: { type: "string", const: "github" },
+        url: { type: "string", format: "uri" },
+        remote: { type: "string", pattern: "^[^\\s-]\\S*$" },
+      },
+      required: ["type"],
+      additionalProperties: false,
+    },
+    {
+      type: "object",
+      properties: {
+        type: { type: "string", const: "gitlab" },
         url: { type: "string", format: "uri" },
         remote: { type: "string", pattern: "^[^\\s-]\\S*$" },
       },
