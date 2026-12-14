@@ -39,9 +39,10 @@ Deltra rejects `latest` for prereleases and refuses to move an existing dist-tag
 
 ## Release pull request
 
-Use `deltra release-pr` to review version bumps and changelogs in a pull request. Run from a clean repository root at `<remote>/main` with a Git author and push access.
+Use `deltra release-pr` to review version bumps and changelogs in a pull request or a GitLab merge request. Run from a clean repository root at `<remote>/main` with a Git author and push access.
 
 - GitHub (default) requires `GH_TOKEN` or `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`.
+- For GitLab, set `provider: gitlab` in `deltra.yaml` or pass `--provider gitlab`. Set `GITLAB_TOKEN` to a token that can create and update merge requests. See [GitLab configuration](configuration.md#gitlab) for self-hosted instances.
 - For Tangled, set `provider: tangled` in `deltra.yaml`. Set `TANGLED_HANDLE` to your handle or DID and store `TANGLED_APP_PASSWORD` as a CI secret. Deltra reads the repository name from `provider.remote` (default `origin`). If the remote uses an alias, set `TANGLED_REPOSITORY` to `owner/repo`.
 - For Codeberg, Forgejo, or Gitea, set `provider` in `deltra.yaml` or pass `--provider` with `codeberg`, `forgejo`, or `gitea`. Set the matching token (`CODEBERG_TOKEN`, `FORGEJO_TOKEN`, or `GITEA_TOKEN`). Deltra ignores variables for other providers.
 
@@ -70,7 +71,8 @@ deltra publish --release
 deltra publish --github
 ```
 
-- `--release` publishes to the registry and pushes Git tags. GitHub also creates releases. Tangled needs only Git push access for tagging. You can omit `TANGLED_HANDLE` and `TANGLED_APP_PASSWORD` from the publish job.
+- `--release` publishes to the registry and pushes Git tags. GitHub and GitLab also create releases. Use `--provider <name>` to override the configured provider. Tangled needs only Git push access for tagging. You can omit `TANGLED_HANDLE` and `TANGLED_APP_PASSWORD` from the publish job.
+- For GitLab releases, Deltra uses `GITLAB_TOKEN` first and falls back to `CI_JOB_TOKEN` in GitLab CI. Git still needs permission to push tags.
 - `--github` is a backwards-compatible alias for `--release --provider github`.
 - `--git-tags` publishes and pushes tags without creating forge releases.
 - Without either flag, Deltra leaves Git untouched.

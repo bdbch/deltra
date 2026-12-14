@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { codebergProvider, forgejo, forgejoProvider, giteaProvider } from "./forgejo.js";
 import { github, githubProvider } from "./github.js";
+import { gitlab, gitlabProvider } from "./gitlab.js";
 import { extractRemoteHost, providerUrlSchema } from "./remote.js";
 import { tangled, tangledProvider, type TangledProviderOptions } from "./tangled.js";
 import type {
@@ -22,6 +23,7 @@ export interface ProviderOptionsMap {
   forgejo: ProviderOptions;
   gitea: ProviderOptions;
   tangled: TangledProviderOptions;
+  gitlab: ProviderOptions;
 }
 
 /** Registered git forge provider identifiers. */
@@ -31,6 +33,7 @@ export const PROVIDER_TYPES = [
   "forgejo",
   "gitea",
   "tangled",
+  "gitlab",
 ] as const satisfies readonly (keyof ProviderOptionsMap)[];
 
 /** Supported git forge provider identifier. */
@@ -54,6 +57,7 @@ const providers: ProviderRegistry = {
   forgejo: forgejoProvider,
   gitea: giteaProvider,
   tangled: tangledProvider,
+  gitlab: gitlabProvider,
 };
 
 const remoteName = z.string().regex(/^[^\s-]\S*$/, "Expected a valid Git remote name.");
@@ -156,6 +160,8 @@ export {
   giteaProvider,
   github,
   githubProvider,
+  gitlab,
+  gitlabProvider,
   providerUrlSchema,
   tangled,
   tangledProvider,

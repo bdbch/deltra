@@ -31,15 +31,15 @@ groups:
 
 ## Project options
 
-| Option                | Default        | Effect                                                                                                                           |
-| --------------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `prerelease`          | `null`         | Prerelease channel such as `alpha` or `beta`. Set `null` for stable releases.                                                    |
-| `dependencyUpdates`   | `out-of-range` | `out-of-range` bumps dependents only when a range breaks. `always` bumps dependents on any internal release.                     |
-| `includeRoot`         | auto           | Include or exclude the workspace root package. By default, a named, non-private root is included.                                |
-| `ignore`              | `[]`           | Package names or globs removed from Deltra completely. Managed packages cannot use `workspace:` to depend on ignored packages.   |
-| `changedFilePatterns` | all files      | Relative globs counted by `check --since` and `add --since`. Negations (`!`) win.                                                |
-| `formatter`           | built-in       | Path to a [custom changelog and release PR formatter](changelogs.md).                                                            |
-| `provider`            | `github`       | Git forge provider shorthand (`github`, `codeberg`, `forgejo`, `gitea`, `tangled`) or object `{ type, url?, remote?, pdsUrl? }`. |
+| Option                | Default        | Effect                                                                                                                         |
+| --------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `prerelease`          | `null`         | Prerelease channel such as `alpha` or `beta`. Set `null` for stable releases.                                                  |
+| `dependencyUpdates`   | `out-of-range` | `out-of-range` bumps dependents only when a range breaks. `always` bumps dependents on any internal release.                   |
+| `includeRoot`         | auto           | Include or exclude the workspace root package. By default, a named, non-private root is included.                              |
+| `ignore`              | `[]`           | Package names or globs removed from Deltra completely. Managed packages cannot use `workspace:` to depend on ignored packages. |
+| `changedFilePatterns` | all files      | Relative globs counted by `check --since` and `add --since`. Negations (`!`) win.                                              |
+| `formatter`           | built-in       | Path to a [custom changelog and release PR formatter](changelogs.md).                                                          |
+| `provider`            | `github`       | Provider name (`github`, `codeberg`, `forgejo`, `gitea`, `tangled`, `gitlab`) or object `{ type, url?, remote?, pdsUrl? }`.    |
 
 ## Groups (`groups.<name>`)
 
@@ -77,12 +77,26 @@ provider:
 
 | Option            | Default  | Effect                                                                                  |
 | ----------------- | -------- | --------------------------------------------------------------------------------------- |
-| `provider.type`   | `github` | Choose `github`, `codeberg`, `forgejo`, `gitea`, or `tangled`.                          |
+| `provider.type`   | `github` | Choose `github`, `codeberg`, `forgejo`, `gitea`, `tangled`, or `gitlab`.                |
 | `provider.url`    | unset    | Optional HTTP(S) API or instance URL for self-hosted forges (no embedded credentials).  |
 | `provider.remote` | `origin` | Git remote name used when pushing release branches, tags, and resolving the repository. |
 | `provider.pdsUrl` | auto     | For Tangled, override the personal data server (PDS) discovered from your DID.          |
 
 For Tangled, `TANGLED_PDS_URL` overrides `provider.pdsUrl` and `TANGLED_URL` overrides `provider.url`. Deltra uses `https://api.tangled.org` for `https://tangled.org`. For other instances, it uses the site URL for API requests unless you set `TANGLED_API_URL`.
+
+### GitLab
+
+Use `provider: gitlab` for GitLab.com. For a self-hosted instance, set the instance URL or the full API v4 URL.
+
+```yaml
+provider:
+  type: gitlab
+  url: https://gitlab.example.com
+```
+
+Deltra checks `GITLAB_API_URL`, `GITLAB_URL`, `provider.url`, `CI_API_V4_URL`, and `CI_SERVER_URL` in that order. If none are set, it uses `https://gitlab.com/api/v4`. Set `GITLAB_API_URL` to the full API URL, including `/api/v4`.
+
+Set `GITLAB_PROJECT` to a project path such as `group/subgroup/project` or a numeric project ID. Otherwise, Deltra checks `CI_PROJECT_PATH`, then `CI_PROJECT_ID`, then the configured Git remote.
 
 ## Release PRs (`releasePr`) and Releases (`releases`)
 
