@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "packages": {
     "@deltra/cli": {
-      "version": "1.0.0-alpha.1",
+      "version": "1.0.0-alpha.2",
       "baseline": "0.0.0",
       "target": "1.0.0",
       "channel": "alpha",
       "counters": {
-        "alpha": 1
+        "alpha": 2
       },
       "entries": [
         {
@@ -39,6 +39,16 @@
           "id": "consume-pending-empty-waiver-deltrafiles-on-the-5b649996.md",
           "summary": "Fix empty waiver Deltrafiles not being consumed in `per-target` release PR mode by attaching pending waivers to the first active target PR.",
           "type": "patch"
+        },
+        {
+          "id": "remove-deltra-released-json-tracking-and-automat-a040802e.md",
+          "summary": "Remove .deltra/released.json tracking and automatically delete existing .deltra/released.json files on the next release.",
+          "type": "minor"
+        },
+        {
+          "id": "rename-deltra-state-json-to-deltra-prerelease-js-ee5297d1.md",
+          "summary": "Rename .deltra/state.json to .deltra/prerelease.json and automatically migrate existing .deltra/state.json files on the next release.",
+          "type": "minor"
         }
       ]
     }

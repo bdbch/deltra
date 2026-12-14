@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-alpha.2
+
+- Remove .deltra/released.json tracking and automatically delete existing .deltra/released.json files on the next release.
+- Rename .deltra/state.json to .deltra/prerelease.json and automatically migrate existing .deltra/state.json files on the next release.
+
 ## 1.0.0-alpha.1
 
 - Fix empty waiver Deltrafiles not being consumed in `per-target` release PR mode by attaching pending waivers to the first active target PR.
