@@ -54,8 +54,8 @@ test("ten release cycles preserve group history and stable dependencies", async 
     const actual = prepared.plan.releases;
     expect(Object.fromEntries(actual.map((r) => [r.name, r.newVersion]))).toEqual(expected);
     const state = JSON.parse(
-      existsSync(join(root, ".deltra/state.json"))
-        ? readFileSync(join(root, ".deltra/state.json"), "utf8")
+      existsSync(join(root, ".deltra/prerelease.json"))
+        ? readFileSync(join(root, ".deltra/prerelease.json"), "utf8")
         : "{}",
     ).packages;
     expect(

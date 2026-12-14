@@ -10,6 +10,10 @@ import { stateSchema } from "../core/lifecycle.js";
 import { plan } from "../core/plan.js";
 import { resolveReleaseTarget, type ReleaseTarget, type TargetSelector } from "./targets.js";
 
+export const PRERELEASE_STATE_PATH = ".deltra/prerelease.json";
+// TODO: Remove legacy .deltra/state.json fallback in a future version.
+const LEGACY_STATE_PATH = ".deltra/state.json";
+
 export type ProjectSnapshot = ReturnType<typeof readSnapshot>;
 export function readSnapshot(root: string) {
   const configPath = join(root, "deltra.yaml");
@@ -18,19 +22,33 @@ export function readSnapshot(root: string) {
     : undefined;
   const project = readProject(root, readConfig(root, configSource ?? ""));
   const intents = readIntents(project);
-  const path = join(root, ".deltra/state.json");
-  const stat = lstatSync(path, { throwIfNoEntry: false });
-  if (stat && !stat.isFile()) throw new Error("Expected .deltra/state.json to be a file.");
-  const stateSource = stat ? readFileSync(path, "utf8") : undefined;
+  const primaryPath = join(root, PRERELEASE_STATE_PATH);
+  const legacyPath = join(root, LEGACY_STATE_PATH);
+  const primaryStat = lstatSync(primaryPath, { throwIfNoEntry: false });
+  const legacyStat = lstatSync(legacyPath, { throwIfNoEntry: false });
+  if (primaryStat && !primaryStat.isFile())
+    throw new Error(`Expected ${PRERELEASE_STATE_PATH} to be a file.`);
+  if (legacyStat && !legacyStat.isFile())
+    throw new Error(`Expected ${LEGACY_STATE_PATH} to be a file.`);
+  if (primaryStat && legacyStat)
+    throw new Error(
+      `Found both ${PRERELEASE_STATE_PATH} and legacy ${LEGACY_STATE_PATH}. Remove ${LEGACY_STATE_PATH} before continuing.`,
+    );
+  const statePath = legacyStat ? LEGACY_STATE_PATH : PRERELEASE_STATE_PATH;
+  const stateSource = primaryStat
+    ? readFileSync(primaryPath, "utf8")
+    : legacyStat
+      ? readFileSync(legacyPath, "utf8")
+      : undefined;
   let state;
   try {
     state = stateSource === undefined ? {} : stateSchema.parse(JSON.parse(stateSource)).packages;
   } catch {
     throw new Error(
-      "Invalid .deltra/state.json. Restore the state from the last successful version commit.",
+      `Invalid ${statePath}. Restore the state from the last successful version commit.`,
     );
   }
-  return { project, intents, state, stateSource, configSource };
+  return { project, intents, state, statePath, stateSource, configSource };
 }
 
 export type Prepared = ReturnType<typeof prepare>;
@@ -41,7 +59,8 @@ export function prepare(
   loaded?: ProjectSnapshot,
   includeEmptyIntents = false,
 ) {
-  const { project, intents, state, stateSource, configSource } = loaded ?? readSnapshot(root);
+  const { project, intents, state, statePath, stateSource, configSource } =
+    loaded ?? readSnapshot(root);
   const target =
     selection && "packages" in selection ? selection : resolveReleaseTarget(project, selection);
   const scope = target?.packages;
@@ -79,6 +98,7 @@ export function prepare(
     intents,
     consumedIntents: intents.filter((note) => consumedIds.has(note.id)),
     partialIntents: intents.filter((note) => partialIds.has(note.id)),
+    statePath,
     stateSource,
     configSource,
     plan: result,
