@@ -142,6 +142,7 @@ test("check emits a schema for YAML editors", () => {
         type: { type: "string", const: type },
         url: { type: "string", format: "uri" },
         remote: { type: "string", pattern: "^[^\\s-]\\S*$" },
+        ...(type === "tangled" ? { pdsUrl: { type: "string", format: "uri" } } : {}),
       },
       required: ["type"],
       additionalProperties: false,
