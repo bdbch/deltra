@@ -9,6 +9,7 @@ export function plan<T extends string>(
   intents: Intent[],
   state: Record<string, Lifecycle> = {},
   scope?: Set<string>,
+  includeEmptyIntents = false,
 ) {
   const allStateEntries = new Set(
     Object.values(state).flatMap((p) => p.entries.map((entry) => entry.id)),
@@ -71,17 +72,33 @@ export function plan<T extends string>(
   }
   const consumed: string[] = [];
   const partial: string[] = [];
+  const empty: string[] = [];
   for (const intent of intents) {
     if (!scope) {
       consumed.push(intent.id);
       continue;
     }
     const keys = Object.keys(intent.changes);
-    if (!keys.length) continue;
+    if (!keys.length) {
+      empty.push(intent.id);
+      continue;
+    }
     const matched = keys.filter((key) => scope.has(key));
     if (!matched.length) continue;
     if (matched.length === keys.length) consumed.push(intent.id);
     else partial.push(intent.id);
+  }
+  if (
+    scope &&
+    includeEmptyIntents &&
+    empty.length &&
+    (releases.length || edits.length || consumed.length || partial.length)
+  ) {
+    const consumedIds = new Set([...consumed, ...empty]);
+    consumed.length = 0;
+    for (const intent of intents) {
+      if (consumedIds.has(intent.id)) consumed.push(intent.id);
+    }
   }
   return {
     releases,
