@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-alpha.3
+
+- Add Tangled git forge provider supporting AT Protocol pull requests via `deltra release-pr` and tag-based releases via `deltra publish`.
+- Add Codeberg, Forgejo, and Gitea provider support (`codeberg`, `forgejo`, `gitea`) for `release-pr` and `publish --release`, including self-hosted instance URLs and `CODEBERG_*` / `FORGEJO_*` / `GITEA_*` environment variables.
+- Add support for merge requests and releases on GitLab.com and self-hosted GitLab instances.
+- Add provider-agnostic git forge configuration (`provider` in `deltra.yaml`, `--provider` on `release-pr` and `publish`, and `--release` on `publish` with `--github` kept as a backwards-compatible alias), with GitHub as the default provider and support for custom API URLs and Git remotes.
+
 ## 1.0.0-alpha.2
 
 - Remove .deltra/released.json tracking and automatically delete existing .deltra/released.json files on the next release.
