@@ -1,0 +1,127 @@
+---
+title: deltra release-pr
+description: Create or update a release pull request or merge request.
+---
+
+```sh
+deltra release-pr [options]
+```
+
+Stages the same edits as `deltra version` on a release branch, pushes it, and creates or updates a
+pull request (or merge request) through the configured Git forge provider.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--base` | string | `main` | Base branch of the pull request. |
+| `--branch` | string | `deltra/release` | Release branch, or branch prefix in `per-target` mode. |
+| `--group` | string | unset | Scope the release PR to one configured group. |
+| `--package` | string | unset | Scope the release PR to one standalone package. |
+| `--mode` | string | config or `single` | `single` or `per-target`. |
+| `--provider` | string | config or `github` | Override the Git forge provider. |
+| `--allow-formatter` | boolean | `false` | Run the trusted custom formatter configured in `deltra.yaml`. |
+| `--dry-run` | boolean | `false` | Preview branch, paths, and body without pushing or calling the provider. |
+
+Global options: [`--json`](/docs/cli#global-flags), `--verbose`, `--no-color`, `--help`.
+
+Constraints:
+
+- `--group` and `--package` cannot be combined.
+- `--mode per-target` cannot be combined with `--group` or `--package`.
+- `--mode` must be `single` or `per-target`.
+- `--package` is rejected for packages in a `fixed` or `linked` group.
+
+## Behavior
+
+### Prerequisites
+
+- Run from a clean repository root.
+- Configure a Git author (and committer) for the release commit.
+- `HEAD` must match the remote base branch.
+- Have push access to the configured remote (`provider.remote`, default `origin`).
+- Provide provider credentials; see [Git forge providers](/docs/advanced/providers).
+
+### Single mode (default)
+
+- Creates or updates one pull request on `deltra/release` (or `--branch`) without checking the
+  branch out.
+- If scoped with `--group` or `--package`, the default branch becomes `deltra/release/<target>`.
+- If no files would change, no branch or PR is created and the response has no `paths` or `url`.
+- Refuses to overwrite a remote branch that lacks the `Deltra-Release` marker.
+
+### Per-target mode
+
+- Discovers every configured group and standalone package as a target.
+- Maintains one branch per target under the prefix (`deltra/release/<target>`) and one PR per
+  target with changes.
+- Note entries are trimmed per target when a Deltrafile lists packages in multiple targets. Empty
+  notes are consumed once per run.
+
+### Dry run
+
+Computes the branch, title, paths, and PR body but does not push, commit, or instantiate the
+provider. It does not require tokens. Custom formatters are skipped even with `--allow-formatter`.
+
+### Custom PR body
+
+If a custom formatter defines `formatReleasePr`, pass `--allow-formatter` to run it. Otherwise the
+built-in body is used. See [Changelogs and custom formatters](/docs/advanced/changelogs).
+
+## JSON response
+
+Single mode:
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "release-pr",
+  "releases": [],
+  "edits": [],
+  "consumed": [],
+  "partial": [],
+  "state": { "schemaVersion": 1, "packages": {} },
+  "base": "main",
+  "branch": "deltra/release",
+  "title": "Version packages",
+  "dryRun": true,
+  "paths": ["package.json", "CHANGELOG.md", ".deltra/fix.md"],
+  "url": "https://github.com/acme/repo/pull/12",
+  "body": "## @acme/core 1.2.3 -> 1.2.4\n\n..."
+}
+```
+
+- `paths`, `url`, and `body` are omitted or absent when there is no work.
+- `target` and `title` are included for scoped runs (`target: { kind, name }`).
+- `url` is only present when a PR was created or updated (not in dry runs).
+
+Per-target mode:
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "release-pr",
+  "mode": "per-target",
+  "base": "main",
+  "dryRun": true,
+  "targets": [
+    {
+      "target": { "kind": "group", "name": "core" },
+      "base": "main",
+      "branch": "deltra/release/core",
+      "title": "Version packages (core)",
+      "releases": [],
+      "edits": [],
+      "consumed": [],
+      "partial": [],
+      "state": { "schemaVersion": 1, "packages": {} },
+      "paths": ["package.json", "CHANGELOG.md"]
+    }
+  ]
+}
+```
+
+Each target item includes the plan fields, `paths`, optional `url`, and `body`.
+
+On failure, the standard [error object](/docs/cli/json-output#errors) is returned with exit code
+`1`.

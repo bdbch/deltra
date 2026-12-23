@@ -1,0 +1,13 @@
+{
+  "title": "Guide",
+  "pages": [
+    "init",
+    "configuration",
+    "deltrafiles",
+    "workspaces",
+    "versioning",
+    "publishing",
+    "release-pr",
+    "ci"
+  ]
+}

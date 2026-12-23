@@ -1,0 +1,91 @@
+---
+title: deltra version
+description: Apply version bumps, dependency and lockfile updates, changelogs, and consume Deltrafiles.
+---
+
+```sh
+deltra version [--group <name> | --package <name>] [--dry-run]
+deltra version --snapshot <label> [--dry-run]
+```
+
+Applies the release plan locally.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--group` | string | unset | Scope versioning to one configured release group. |
+| `--package` | string | unset | Scope versioning to one standalone package. |
+| `--snapshot` | string | unset | Create snapshot versions in a disposable stable checkout. |
+| `--allow-formatter` | boolean | `false` | Run the trusted custom formatter configured in `deltra.yaml`. |
+| `--dry-run` | boolean | `false` | Preview the plan and file paths without writing. |
+
+`--group` and `--package` cannot be combined, and `--package` is rejected for packages in `fixed`
+or `linked` groups (use `--group`). Global options:
+[`--json`](/docs/cli#global-flags), `--verbose`, `--no-color`, `--help`.
+
+## Behavior
+
+A real run stages and applies changes for:
+
+- `package.json` versions of released packages
+- internal dependency ranges and catalog entries
+- the project lockfile
+- per-package `CHANGELOG.md` and the monorepo root `CHANGELOG.md` (not for snapshots)
+- `.deltra/prerelease.json` state updates or removal
+- removal of consumed Deltrafiles, and trimming of partial notes for scoped runs
+
+Deltra validates inputs and stages edits before replacing files. If writing fails, applied edits are
+rolled back where possible.
+
+### Dry run
+
+- Computes the plan, paths, and changelog data.
+- Skips filesystem writes and lockfile generation.
+- Skips custom formatter modules, even if `--allow-formatter` is passed, and adds a warning.
+- Includes the lockfile path in `paths` when it would be updated.
+
+### Snapshots
+
+- Requires a stable checkout (no prerelease versions present).
+- Label must match `^[a-zA-Z][a-zA-Z0-9-]*$` and start with a letter (for example `pr-42-abc123`).
+- Updates manifests and the existing lockfile only; leaves notes, changelog history, and
+  `.deltra/prerelease.json` untouched.
+- Requires at least one publishable change.
+
+Use a fresh checkout for each snapshot. See
+[Prereleases and snapshots](/docs/advanced/prereleases#snapshot-builds-for-pull-requests).
+
+### Custom formatters
+
+If `formatter` is configured and the plan has releases, `version` requires `--allow-formatter` to
+load the module. Omit the flag for dry runs or review the formatter first. See
+[Changelogs and custom formatters](/docs/advanced/changelogs).
+
+## JSON response
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "version",
+  "releases": [],
+  "edits": [],
+  "consumed": [],
+  "partial": [],
+  "state": { "schemaVersion": 1, "packages": {} },
+  "paths": ["package.json", "CHANGELOG.md", ".deltra/fix.md"],
+  "dryRun": false
+}
+```
+
+The response includes all [plan fields](/docs/cli/status#json-response), plus:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `paths` | string[] | Relative paths that were changed, or would be changed in a dry run. |
+| `dryRun` | boolean | Whether this was a preview. |
+| `target` | object | Present only for scoped runs: `{ kind, name }`. |
+| `warnings` | string[] | Optional warnings, for example skipped formatter in dry-run mode. |
+
+On failure, the standard [error object](/docs/cli/json-output#errors) is returned with exit code
+`1`.

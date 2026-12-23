@@ -1,0 +1,135 @@
+---
+title: Publishing
+description: Preview registry changes, publish missing versions, manage dist-tags, and push Git tags and forge releases.
+---
+
+Deltra compares every managed, non-private package (outside `publish.exclude`) on disk with the
+registry and uploads only missing versions. **Build your packages first.**
+
+## 1. Preview before uploading
+
+Check out the release commit, install dependencies, run tests, and build. Then preview:
+
+```sh
+deltra publish --dry-run --json
+```
+
+Each package shows one action:
+
+| Action | Meaning |
+| --- | --- |
+| `publish` | The local version is not on the registry and will be uploaded. |
+| `tag` | The version exists, but its dist-tag is missing or outdated and will be repaired. |
+| `skip` | Version and dist-tag already match the registry. |
+
+Verify `registry`, `version`, and `tag` in the preview. A dry run still queries the npm registry
+(and remote Git tags when `--release`, `--git-tags`, or `--github` is set), but it does not upload
+or push anything and does not verify write permissions.
+
+## 2. Publish
+
+```sh
+deltra publish
+```
+
+- Deltra publishes internal dependencies before dependents, up to 4 packages at a time. Use
+  `--concurrency 1` to serialize or any integer from `1` to `32`.
+- For scoped public packages, set `"publishConfig": { "access": "public" }` in `package.json`.
+- By default, Deltra uploads with your workspace package manager.
+- Set `publish.tool: npm` in `deltra.yaml` to pack with pnpm, Yarn, or Bun (resolving `workspace:`
+  and `catalog:` ranges) and upload with `npm`. This is the recommended setup for npm OIDC trusted
+  publishing (`npm >= 11.5.1`).
+- For provenance attestations, set `publish.provenance: true` in `deltra.yaml`,
+  `publishConfig.provenance: true` in `package.json`, or use your package manager's standard
+  provenance environment configuration. Explicit provenance requires `npm` or `pnpm`.
+
+## Dist-tags
+
+Stable versions default to `latest`. Prereleases such as `2.0.0-beta.3` default to their channel
+(`beta`).
+
+Override priority, highest first:
+
+1. `--tag`
+2. group `publish.tag`
+3. project `publish.tag`
+4. package `publishConfig.tag`
+5. derived default (`latest` or channel)
+
+Deltra rejects `latest` for prereleases and refuses to move an existing dist-tag backwards. Use an
+explicit tag such as `--tag legacy` for maintenance releases.
+
+```sh
+deltra publish --tag next
+```
+
+## Git tags and forge releases
+
+```sh
+deltra publish --release --dry-run
+deltra publish --release
+deltra publish --github
+```
+
+| Flag | Effect |
+| --- | --- |
+| `--release` | Publish packages, push Git tags, and create forge releases (GitHub and GitLab). |
+| `--provider <name>` | Override the configured Git forge provider. |
+| `--github` | Backwards-compatible alias for `--release --provider github`. |
+| `--git-tags` | Publish packages and push tags without creating forge releases. |
+
+Without one of these flags, Deltra leaves Git untouched. Snapshots cannot use tags or forge
+releases.
+
+Only packages published in the current run (plus tags already pointing at `HEAD` during a retry)
+are tagged and released.
+
+### Configure tags and release strategy
+
+```yaml
+releases:
+  strategy: group
+  tag: "{name}@{version}"
+  groupTag: "{group}@{version}"
+  makeLatest: false
+groups:
+  core:
+    packages: ["@acme/core"]
+    versioning: fixed
+    releases:
+      tag: "v{version}"
+      makeLatest: true
+```
+
+- `strategy` accepts `none`, `package`, `group` (default when groups exist), or `project`.
+- Package tags default to `v{version}` in a single-package repository and `{name}@{version}` in a
+  monorepo. Templates must include `{version}`.
+- Group tag templates like `{group}@{version}` require all published members of that group to share
+  one version (`fixed` or `linked`). Without a `groupTag` template, Deltra creates a deterministic
+  hash tag for the group's current package versions.
+- GitHub Release bodies include entries from `CHANGELOG.md` when available.
+- `makeLatest` accepts `true`, `false`, or `"legacy"`. It is always `"false"` for prereleases.
+
+Because tags and releases point at a commit, commit your version changes before running
+`publish --git-tags` or `publish --release`. Deltra checks that tracked files are clean.
+
+## Provider credentials
+
+Release PRs and forge releases use the configured provider. Set the matching token in CI:
+
+- GitHub: `GH_TOKEN` or `GITHUB_TOKEN`
+- GitLab: `GITLAB_TOKEN` (`CI_JOB_TOKEN` can create releases, but merge requests need `GITLAB_TOKEN`)
+- Codeberg: `CODEBERG_TOKEN`
+- Forgejo: `FORGEJO_TOKEN`
+- Gitea: `GITEA_TOKEN`
+- Tangled release PRs: `TANGLED_HANDLE` and `TANGLED_APP_PASSWORD`
+
+See [Git forge providers](/docs/advanced/providers) for self-hosted URLs and repository overrides.
+
+## Retry an interrupted release
+
+Stay on the same commit, fix the underlying issue, and rerun the same `deltra publish` command.
+Already published versions are skipped, and missing dist-tags or forge releases are repaired.
+
+If a previous process left a local publish lock, Deltra reports the lock file in the temporary
+directory. Verify the process ID is no longer active before removing a stale lock.

@@ -1,0 +1,70 @@
+---
+title: Initialize a project
+description: Set up deltra.yaml and the .deltra directory with deltra init.
+---
+
+Run `deltra init` once at the root of your repository, before recording the first release.
+
+```sh
+deltra init
+```
+
+`deltra init` checks that the directory contains a valid `package.json` or a
+`pnpm-workspace.yaml`, then creates only the files that are missing:
+
+```text
+my-project/
+├── deltra.yaml        # created if missing
+├── .deltra/           # created if missing
+└── package.json
+```
+
+The generated `deltra.yaml` contains a single group that matches every package:
+
+```yaml
+groups:
+  default:
+    packages: ["**"]
+```
+
+Existing files and directories are preserved, so running `deltra init` again is safe. If nothing
+is missing, it prints `Deltra is already initialized.`
+
+Preview what would be created without writing anything:
+
+```sh
+deltra init --dry-run
+```
+
+## What each path is for
+
+| Path | Purpose |
+| --- | --- |
+| `deltra.yaml` | Project configuration: groups, versioning policy, publishing, release PRs, and Git forge settings. |
+| `.deltra/` | Release notes (Deltrafiles) and machine-managed prerelease state (`.deltra/prerelease.json`). |
+
+Commit both `deltra.yaml` and `.deltra/` with your changes.
+
+## Before you initialize
+
+Deltra works with single packages and workspaces that use npm, pnpm, Yarn, or Bun. Every managed
+package needs:
+
+- a `name` in `package.json`
+- a valid SemVer `version` in `package.json`
+- membership in exactly one configured group (the generated `default` group covers all packages)
+
+Every managed package must belong to a group, even in a single-package repository. You can split
+the generated group later when packages need different versioning or prerelease policies — see
+[Workspaces and groups](/docs/guide/workspaces).
+
+<Callout type="warn" title="Migrating from Changesets or Bumpy?">
+  Run `deltra migrate --dry-run` before `deltra init`. The migration command can create
+  `deltra.yaml` and copy existing notes for you. See [Migration](/docs/advanced/migration).
+</Callout>
+
+## Next steps
+
+1. Adjust [configuration](/docs/guide/configuration) if the default group is not enough.
+2. Learn how to [record changes with Deltrafiles](/docs/guide/deltrafiles).
+3. Run `deltra check` and `deltra status` to verify the setup.

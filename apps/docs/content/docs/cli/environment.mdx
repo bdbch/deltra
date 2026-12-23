@@ -1,0 +1,83 @@
+---
+title: Environment variables
+description: Credentials, CI detection, provider overrides, and registry settings used by Deltra.
+---
+
+## Runtime behavior
+
+| Variable | Effect |
+| --- | --- |
+| `CI` | Disables interactive prompts in `deltra add` and `deltra migrate`. |
+| `NO_COLOR` | Disables ANSI color output. `deltra --no-color` sets this for the process. |
+| `GIT_*` | Standard Git environment variables are honored; configure `user.name` and `user.email` for `release-pr` commits. |
+
+## Git forge providers
+
+Deltra strips provider secret variables before spawning package manager processes.
+
+### GitHub
+
+| Variable | Purpose |
+| --- | --- |
+| `GH_TOKEN` or `GITHUB_TOKEN` | GitHub API token. Required for `release-pr` and `publish --release --provider github`. |
+| `GITHUB_REPOSITORY` | Optional `owner/repository` override when the remote URL cannot be parsed. |
+| `GITHUB_API_URL` | Optional API base URL override, for example `https://github.example.com/api/v3`. |
+
+### GitLab
+
+| Variable | Purpose |
+| --- | --- |
+| `GITLAB_TOKEN` | Private token that can create/update merge requests. Also usable for releases. |
+| `CI_JOB_TOKEN` | Fallback for creating releases when `GITLAB_TOKEN` is not set. Cannot create merge requests. |
+| `GITLAB_PROJECT` | Project path (`group/subgroup/project`) or numeric project ID. |
+| `CI_PROJECT_PATH` / `CI_PROJECT_ID` | GitLab CI fallbacks for the project identifier. |
+| `GITLAB_API_URL` | Full API v4 URL, including `/api/v4`. Highest priority. |
+| `GITLAB_URL` | Instance URL; Deltra appends `/api/v4`. |
+| `CI_API_V4_URL` | GitLab CI fallback API URL. |
+| `CI_SERVER_URL` | GitLab CI fallback instance URL. |
+
+API URL resolution order: `GITLAB_API_URL`, `GITLAB_URL`, `provider.url`, `CI_API_V4_URL`,
+`CI_SERVER_URL`, `https://gitlab.com/api/v4`.
+
+### Codeberg, Forgejo, and Gitea
+
+Replace `<PREFIX>` with `CODEBERG`, `FORGEJO`, or `GITEA`:
+
+| Variable | Purpose |
+| --- | --- |
+| `<PREFIX>_TOKEN` | API token. Required. |
+| `<PREFIX>_REPOSITORY` | Optional `owner/repository` override. |
+| `<PREFIX>_API_URL` | Optional API base URL override, for example `https://git.example.com/api/v1`. |
+
+### Tangled
+
+| Variable | Purpose |
+| --- | --- |
+| `TANGLED_HANDLE` | Your Tangled handle or DID. Required for `release-pr`. |
+| `TANGLED_APP_PASSWORD` | App password. Required for `release-pr`. |
+| `TANGLED_REPOSITORY` | Optional `owner/repository` override when the remote uses an alias. |
+| `TANGLED_URL` | Optional site URL override (default `https://tangled.org`). |
+| `TANGLED_API_URL` | Optional API URL override. |
+| `TANGLED_PDS_URL` | Optional personal data server URL override. |
+
+## Registry and publishing
+
+Deltra delegates registry access and uploading to `npm` and your package manager. Standard
+configuration and environment variables for those tools apply.
+
+| Variable | Purpose |
+| --- | --- |
+| `NPM_CONFIG_PROVENANCE` | Standard npm provenance configuration. You can also set `publish.provenance` in `deltra.yaml` or `publishConfig.provenance` in `package.json`. |
+| `NODE_AUTH_TOKEN` and other `.npmrc` variables | Standard npm authentication when referenced by your `.npmrc`. |
+| `npm_config_registry` | Registry configuration inherited by package manager commands. |
+
+Registry resolution uses `publishConfig.registry` first, then scoped npm registry configuration,
+then the default registry. Registry URLs must be HTTPS (except localhost/loopback), must not include
+embedded credentials, and must not include query strings or fragments.
+
+For npm OIDC trusted publishing:
+
+- Set `publish.tool: npm` in `deltra.yaml`.
+- Use `npm >= 11.5.1` with `id-token: write` in CI.
+- Configure publishing and dist-tag updates in npm's trusted publisher settings so retries can
+  repair interrupted runs.

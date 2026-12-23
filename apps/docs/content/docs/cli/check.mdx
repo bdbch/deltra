@@ -1,0 +1,94 @@
+---
+title: deltra check
+description: Validate configuration, packages, notes, release plans, and optional Git diff coverage.
+---
+
+```sh
+deltra check [--since <ref>]
+deltra check --schema
+```
+
+Validates `deltra.yaml`, package manifests, pending Deltrafiles, prerelease state, and the release
+plan. Never modifies files.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--since` | string | unset | Require coverage for packages changed since this Git ref. |
+| `--schema` | boolean | `false` | Print the JSON Schema for `deltra.yaml`. Must be used on its own. |
+
+Global options: [`--json`](/docs/cli#global-flags), `--verbose`, `--no-color`, `--help`.
+
+## Behavior
+
+### Standard validation
+
+Checks that:
+
+- `deltra.yaml` parses and matches the schema.
+- Packages have valid names and SemVer versions.
+- Every managed package belongs to exactly one group.
+- Internal `workspace:` dependencies point to managed packages.
+- Pending Deltrafile files parse and reference known packages.
+- A valid release plan can be computed (including prerelease state).
+
+### PR coverage with `--since <ref>`
+
+Requires every package changed since the Git ref to appear in a new or edited Deltrafile.
+
+- Changed files are compared from the merge base of `<ref>` and `HEAD`, including uncommitted and
+  untracked files.
+- Paths are filtered by `changedFilePatterns`, relative to each package directory.
+- `.deltra/` files and `deltra.yaml` never count as package changes.
+- A note covers packages listed in its frontmatter. A newly added empty note waives coverage for the
+  entire diff.
+- If notes are missing, the command fails with
+  `Missing Deltrafiles for <packages>. Run deltra add.`
+
+Use `--json` with `--since` in CI to inspect the failure error.
+
+```sh
+deltra check --since origin/main
+```
+
+Fetch enough history for the base branch so the merge base can be found.
+
+<Callout type="warn" title="Release PRs">
+  Do not pass `--since` on release PRs, because `deltra version` / `release-pr` delete consumed
+  notes. Run plain `deltra check` there.
+</Callout>
+
+### JSON Schema with `--schema`
+
+```sh
+deltra check --schema > deltra.schema.json
+```
+
+Prints the JSON Schema for `deltra.yaml` directly. `--schema` cannot be combined with `--since` or
+`--json`.
+
+## JSON response
+
+Success:
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "check",
+  "valid": true
+}
+```
+
+Failure:
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "check",
+  "valid": false,
+  "error": "Missing Deltrafiles for @acme/core. Run deltra add."
+}
+```
+
+Warnings, when present, appear in the `warnings` array.

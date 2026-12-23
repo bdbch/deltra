@@ -1,0 +1,120 @@
+---
+title: deltra publish
+description: Publish missing versions to the registry, repair dist-tags, and push tags and forge releases.
+---
+
+```sh
+deltra publish [options]
+```
+
+Compares managed publishable packages on disk with the registry and uploads only missing versions.
+Optionally pushes Git tags and reconciles forge releases.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--dry-run` | boolean | `false` | Preview actions without uploading, tagging, or creating releases. |
+| `--snapshot` | string | unset | Require snapshot versions built with this label and publish only those packages. |
+| `--git-tags` | boolean | `false` | Push package tags to the Git remote without creating forge releases. |
+| `--release` | boolean | `false` | Push tags and create or reconcile forge releases. |
+| `--provider` | string | config or `github` | Override the Git forge provider. |
+| `--github` | boolean | `false` | Alias for `--release --provider github`. |
+| `--tag` | string | derived | Override the registry dist-tag for every package. |
+| `--concurrency` | string | `4` | Parallel packages per batch. Integer from `1` to `32`. |
+
+Global options: [`--json`](/docs/cli#global-flags), `--verbose`, `--no-color`, `--help`.
+
+Constraints:
+
+- `--github` cannot be combined with `--provider <name>` unless `<name>` is `github`.
+- `--snapshot <label>` fails if no publishable package has that snapshot label.
+- Snapshots cannot be combined with `--git-tags`, `--release`, or `--github`.
+- `--tag` must be a valid dist-tag, must not be a SemVer range, and must not be `latest` for a
+  prerelease.
+
+## Behavior
+
+### Registry comparison
+
+For each publishable package (public, not in `publish.exclude`, and in scope for snapshots):
+
+1. Resolves the registry from `publishConfig.registry` or npm configuration.
+2. Queries published versions and dist-tags through `npm view`.
+3. Chooses the dist-tag.
+4. Plans one action:
+   - `publish` — version is missing from the registry.
+   - `tag` — version exists, but the dist-tag is missing or outdated.
+   - `skip` — version and dist-tag already match.
+
+Deltra rejects moving an existing dist-tag backwards when the target version is not on the registry,
+and rejects unpackable `workspace:` or `catalog:` ranges when `publish.tool: npm` cannot resolve
+them.
+
+### Dependency order
+
+- Packages are published in dependency order, with up to `--concurrency` packages per batch.
+- If an unpublished dependency is needed and cannot be satisfied by a published version, Deltra
+  orders uploads accordingly or fails with a clear error.
+- Dependency cycles that block publishing fail before any upload.
+
+### Tags and releases
+
+When `--git-tags`, `--release`, or `--github` is set:
+
+- Tracked working tree changes must be committed (`Commit version changes before tagging.`).
+- `--release` creates forge releases according to `releases.strategy` (`none`, `package`, `group`,
+  `project`) and tag templates in `deltra.yaml`.
+- `--git-tags` pushes tags only.
+- Tags are pushed atomically to the configured remote.
+- Only packages published in this run (plus already tagged commits pointing at `HEAD` during a retry)
+  are tagged and released.
+- A dry run reads remote tags to report planned `tags` and `releases` without writing.
+
+### Locking and retries
+
+Non-dry-run publishes take a per-checkout lock in the temporary directory to serialize concurrent
+runs. If a previous process left a lock, Deltra reports its path. Verify the recorded process ID is
+not active before removing a stale lock.
+
+Rerun the same command on the same commit to recover from an interrupted publish: published versions
+are skipped and missing dist-tags or releases are repaired.
+
+### Dist-tag priority
+
+1. `--tag`
+2. group `publish.tag`
+3. project `publish.tag`
+4. package `publishConfig.tag`
+5. derived default: `snapshot` for snapshots, prerelease channel for prereleases, `latest` for
+   stable versions
+
+## JSON response
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "publish",
+  "dryRun": true,
+  "packages": [
+    {
+      "name": "@acme/core",
+      "version": "1.3.0",
+      "registry": "https://registry.npmjs.org/",
+      "tag": "latest",
+      "action": "publish"
+    }
+  ]
+}
+```
+
+When tags or releases are requested, the response also includes:
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `sha` | string | HEAD commit SHA used for tags and releases. |
+| `tags` | string[] | Tags to push (or that would be pushed). |
+| `releases` | object[] | Planned or created releases: `{ tag, body, pre, makeLatest }`. |
+
+`packages[].action` is `publish`, `tag`, or `skip`. On failure, the standard
+[error object](/docs/cli/json-output#errors) is returned with exit code `1`.

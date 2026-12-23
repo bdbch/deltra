@@ -1,0 +1,84 @@
+---
+title: deltra add
+description: Create one Markdown Deltrafile interactively or with flags.
+---
+
+```sh
+deltra add [options]
+```
+
+Writes a single `.deltra/*.md` file mapping package names to SemVer bumps, with a release summary.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--package` | string | unset | Comma-separated package names to include. |
+| `--group` | string | unset | Select a configured release group by name. |
+| `--bump` | string | unset | Bump type: `patch`, `minor`, or `major`. Required without interactive input. |
+| `--summary` | string | unset | Release summary written to the Deltrafile. Required for non-empty notes without interactive input. |
+| `--since` | string | unset | Preselect packages changed since this Git ref. |
+| `--empty` | boolean | `false` | Create an empty note that requests no release. |
+| `--dry-run` | boolean | `false` | Print the path and content without writing. |
+
+Global options: [`--json`](/docs/cli#global-flags), `--verbose`, `--no-color`, `--help`.
+
+## Behavior
+
+### Interactive mode
+
+The command runs interactively when stdin is a TTY, `CI` is not set, and `--json` is not passed.
+For multi-package projects it prompts for packages or groups, then for a bump and summary if they
+were not supplied.
+
+If a selection is missing in non-interactive mode:
+
+- `--since <ref>` selects packages changed since the ref.
+- A single-package project selects its only package.
+- Otherwise the command fails with `Select packages with --package, --group or --since.`
+
+### Non-interactive and scripted use
+
+```sh
+deltra add --package @acme/core,@acme/web --bump minor --summary "Support CSV imports."
+deltra add --group editor --bump patch --summary "Fix cursor placement after undo."
+deltra add --since origin/main --bump patch --summary "Refresh type declarations."
+deltra add --empty --summary "Update test fixtures only."
+```
+
+- `--package` names must be managed, non-ignored packages.
+- `--group` must be a configured group name.
+- `--bump` must be `patch`, `minor`, or `major`.
+- `--empty` cannot be combined with `--package`, `--group`, `--bump`, or `--since`. `--summary` is
+  allowed and becomes the note body.
+
+### File naming and validation
+
+- Deltra validates existing notes before writing a new one.
+- The file is written directly inside `.deltra/` as
+  `<slug>-<8-character-suffix>.md`. The slug is derived from the summary (lowercase,
+  alphanumeric, max 48 characters); an empty note without summary uses `empty`.
+- Generated files use exclusive creation (`wx`) and unique suffixes.
+- The written frontmatter always quotes package names correctly.
+
+## JSON response
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "add",
+  "path": ".deltra/fix-empty-input-a1b2c3d4.md",
+  "content": "---\n\"@acme/core\": patch\n---\n\nFix a crash when the input is empty.\n",
+  "dryRun": false
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `path` | string | Relative path of the created (or would-be) Deltrafile. |
+| `content` | string | Full Markdown content of the Deltrafile. |
+| `dryRun` | boolean | Whether this was a preview. |
+| `warnings` | string[] | Optional project warnings. |
+
+On failure, the standard [error object](/docs/cli/json-output#errors) is returned with exit code
+`1`.

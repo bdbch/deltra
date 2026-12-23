@@ -1,0 +1,120 @@
+---
+title: JSON output
+description: Versioned JSON responses for scripts, agents, and CI decisions.
+---
+
+Every subcommand that performs work accepts `--json`. In JSON mode Deltra writes exactly one JSON
+object to stdout and nothing else. Check the exit code first.
+
+## Versioned envelope
+
+Success responses include:
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "status",
+  "warnings": ["No packages matched @acme/missing-*"],
+  "releases": [],
+  "edits": [],
+  "consumed": [],
+  "partial": [],
+  "state": { "schemaVersion": 1, "packages": {} }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `schemaVersion` | Always `1` for the current CLI response schema. |
+| `command` | The subcommand name, such as `status` or `version`. |
+| `warnings` | Present only when warnings exist. |
+| command fields | Command-specific data described on each command page. |
+
+`command` and `schemaVersion` appear in error responses as well.
+
+## Errors
+
+Exit code is `1`. Error responses include `error`:
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "check",
+  "valid": false,
+  "error": "Missing Deltrafiles for @acme/core. Run deltra add."
+}
+```
+
+`check` also sets `valid: false` on errors. All other commands omit `valid` in error responses.
+
+## Command data fields
+
+| Command | Top-level data fields |
+| --- | --- |
+| `init` | `dryRun`, `changes` |
+| `add` | `path`, `content`, `dryRun` |
+| `check` | `valid` (success) or `valid` + `error` (failure); `--schema` is separate |
+| `status` | `releases`, `edits`, `consumed`, `partial`, `state`, optional `target` |
+| `version` | Plan fields, `paths`, `dryRun`, optional `target` |
+| `release-pr` | Single mode: plan fields, `base`, `branch`, optional `title`, `target`, `dryRun`, `paths`, `url`, `body` |
+| `release-pr` | Per-target mode: `mode`, `base`, `dryRun`, `targets` |
+| `publish` | `dryRun`, `packages`, and when tags/releases are requested: `sha`, `tags`, `releases` |
+| `migrate` | `dryRun`, `source`, `imported`, `paths`, optional `config` |
+
+`check --schema` prints the raw JSON Schema for `deltra.yaml`; it rejects `--json`.
+
+## Plan field shapes
+
+Shared by `status`, `version`, and `release-pr`:
+
+| Field | Type | Shape |
+| --- | --- | --- |
+| `releases` | array | `{ name, oldVersion, newVersion, reasons, entries, updates }` |
+| `releases[].reasons` | string[] | Explanations such as note coverage, group policy, or dependency updates. |
+| `releases[].entries` | array | `{ id, summary, type }` where `id` is the Deltrafile filename. |
+| `releases[].updates` | array | `{ name, version, section, from, to }` dependency range updates. |
+| `edits` | array | `{ name, updates }` for packages whose manifests receive range edits. |
+| `consumed` | string[] | Deltrafile filenames that are removed. |
+| `partial` | string[] | Deltrafile filenames that are trimmed for a scoped run. |
+| `state` | object | `{ schemaVersion: 1, packages }`; committed as `.deltra/prerelease.json`. |
+
+`warnings` is omitted when empty or absent.
+
+## Automation recipes
+
+### Decide whether a release PR has work
+
+```sh
+deltra version --dry-run --json
+```
+
+Inspect `paths`. An empty note can be the only pending change and still produces a path because its
+file is consumed.
+
+### Require notes in CI
+
+```sh
+deltra check --since "origin/$BASE" --json
+```
+
+Exit code `0` means every changed package is covered or waived. Exit code `1` with `valid: false`
+contains the missing package list in `error`.
+
+### Preview publishing
+
+```sh
+deltra publish --dry-run --json
+```
+
+Read `packages[].action` (`publish`, `tag`, `skip`), `packages[].version`, `packages[].tag`, and
+`packages[].registry`. When tags or releases are requested, also inspect `tags` and `releases`.
+
+### Snapshot publishing
+
+```sh
+deltra publish --snapshot pr-42-abc123 --dry-run --json
+```
+
+Verify only snapshot packages appear with the `snapshot` dist-tag before omitting `--dry-run`.
+
+See [Environment variables](/docs/cli/environment) for credentials and runtime configuration.

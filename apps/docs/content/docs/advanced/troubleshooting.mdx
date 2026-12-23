@@ -1,0 +1,112 @@
+---
+title: Troubleshooting
+description: Fixes for common configuration, release, and publishing errors.
+---
+
+## Validation and configuration
+
+### `Ungrouped package: @acme/foo`
+
+Every managed package must belong to a group, even in a single-package repository. Add a group in
+`deltra.yaml` that matches the package, or add it to `ignore`. See
+[Workspaces and groups](/docs/guide/workspaces).
+
+### `@acme/foo belongs to both <group> and <group>`
+
+Group patterns overlap. Make the patterns mutually exclusive with `!` exclusions or split the
+ranges. For example:
+
+```yaml
+groups:
+  core:
+    packages: ["@acme/*", "!@acme/plugin-*"]
+  plugins:
+    packages: ["@acme/plugin-*"]
+```
+
+### `Unknown group: core`
+
+Check the exact group name under `groups` in `deltra.yaml`. Group names are case-sensitive.
+
+### `Unknown package: @acme/foo`
+
+The package is either misspelled or removed with `ignore`. Check `deltra.yaml` and the package's
+`name` in `package.json`.
+
+### A note was already released
+
+Check the filename against `.deltra/prerelease.json`. Remove a duplicate restored by a merge. Use
+`deltra add` for a genuinely new change so it gets a new filename.
+
+### `Review ./release-notes.mjs and pass --allow-formatter to run it.`
+
+Configured custom formatters are trusted code and are disabled unless you explicitly allow them.
+Review the file, then rerun `deltra version --allow-formatter` or
+`deltra release-pr --allow-formatter`. Dry runs always skip custom formatters.
+
+## Versioning
+
+### A stable package would publish a prerelease dependency
+
+A workspace shorthand can resolve to the current prerelease when the package manager packs it. Wait
+until the dependency is stable, use an explicit range that accepts the published stable version, or
+release the dependent on a prerelease channel too.
+
+### `Missing Deltrafiles for ...`
+
+`deltra check --since <ref>` found changed packages that no new or edited Deltrafile covers. Run
+`deltra add --since <ref>` or write a `.deltra/*.md` file for each package. A new empty Deltrafile
+waives coverage for the entire diff.
+
+## Release PRs
+
+### A release PR cannot update its branch
+
+Start from a clean checkout of the current remote base. If someone edited the release branch
+manually, review their commits and choose a new `--branch`. Deltra refuses to replace an
+unrecognized branch.
+
+### `HEAD must match origin/main.`
+
+`release-pr` must run on the current base commit with a clean working tree. Fetch and check out the
+base branch, then rerun.
+
+## Publishing
+
+### A publish stopped halfway
+
+Keep the same checkout. Check registry permissions, then rerun `deltra publish --dry-run --json`
+with the same flags. Confirm the remaining uploads and tag changes before retrying. An interrupted
+process can leave a local lock in the temporary directory. Verify that the process ID in the
+reported file is no longer active before removing that lock.
+
+### `... would move latest backwards. Choose a different --tag.`
+
+The local version is older than the version currently on that dist-tag. Use a maintenance tag such
+as `--tag legacy`, or fix the version before publishing. Deltra never moves a dist-tag backwards.
+
+### `Use HTTPS for the registry ...` or invalid registry errors
+
+Deltra rejects registry URLs with embedded credentials, query strings, or non-HTTPS hosts outside
+localhost. Check `publishConfig.registry` and your npm registry configuration.
+
+## Tags and releases
+
+### A release tag points to another commit
+
+Compare the remote tag with the release commit. Retry from the original commit if the release was
+interrupted. Stop if the tag belongs to another release. Check the version and tag template before
+creating a new release.
+
+### `Commit version changes before tagging.`
+
+`publish --release` and `publish --git-tags` point tags at `HEAD`. Commit or stash tracked changes
+before running them.
+
+## Catalogs
+
+### Two packages need different catalog ranges
+
+If a prerelease package needs a new range while a stable package still needs the old one, put them
+in separate named catalogs, then run `deltra status` again. Deltra rejects conflicting edits before
+updating a shared entry.

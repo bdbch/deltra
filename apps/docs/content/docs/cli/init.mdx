@@ -1,0 +1,63 @@
+---
+title: deltra init
+description: Create missing deltra.yaml and .deltra/ files.
+---
+
+```sh
+deltra init [--dry-run]
+```
+
+Validates that the current directory is a project root, then creates missing Deltra files without
+overwriting existing ones.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--dry-run` | boolean | `false` | Report what would be created without writing files. |
+
+Global options: [`--json`](/docs/cli#global-flags), `--verbose`, `--no-color`, `--help`.
+
+## Behavior
+
+1. Checks for a `package.json` that parses to a JSON object, or a `pnpm-workspace.yaml` file.
+2. Checks whether `deltra.yaml` exists and is a regular file.
+3. Checks whether `.deltra/` exists and is a directory.
+4. Creates missing entries:
+   - `deltra.yaml` containing:
+     ```yaml
+     groups:
+       default:
+         packages: ["**"]
+     ```
+   - `.deltra/` directory
+
+Existing files are preserved. If both already exist, the command succeeds and reports that Deltra
+is already initialized.
+
+## Examples
+
+```sh
+deltra init
+deltra init --dry-run
+deltra init --json
+```
+
+## JSON response
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "init",
+  "dryRun": false,
+  "changes": ["deltra.yaml", ".deltra/"]
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | boolean | Whether this was a preview. |
+| `changes` | string[] | Paths that were created, or would be created in a dry run. Empty if already initialized. |
+
+On failure, the standard [error object](/docs/cli/json-output#errors) is returned with exit code
+`1`.
