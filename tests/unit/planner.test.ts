@@ -46,6 +46,7 @@ test("stable ranges stay stable while fixed alpha and beta groups release", () =
       groups: {
         core: { packages: ["core", "vue"], versioning: "fixed", prerelease: "alpha" },
         ui: { packages: ["ui"], versioning: "fixed", prerelease: "beta" },
+        react: { packages: ["react"] },
       },
     },
   });
@@ -61,6 +62,7 @@ test("stable ranges stay stable while fixed alpha and beta groups release", () =
 test("major peer bumps propagate through pins and stop at compatible ranges", () => {
   const { root } = project({
     ...packages,
+    "deltra.yaml": { groups: { all: { packages: ["**"] } } },
     ".deltra/a.md": "---\ncore: major\n---\nBreak API.",
     "packages/react/package.json": {
       name: "react",
@@ -86,7 +88,10 @@ test("major peer bumps propagate through pins and stop at compatible ranges", ()
 test("an always-update cycle reaches a fixed point", () => {
   const { root } = project({
     ...packages,
-    "deltra.yaml": { dependencyUpdates: "always" },
+    "deltra.yaml": {
+      dependencyUpdates: "always",
+      groups: { all: { packages: ["**"] } },
+    },
     "packages/core/package.json": {
       name: "core",
       version: "1.0.0",
@@ -101,7 +106,9 @@ test("an always-update cycle reaches a fixed point", () => {
   expect(prepare(root).plan.releases.map((r) => r.newVersion)).toEqual(["1.0.1", "1.5.0", "2.0.1"]);
 });
 test("planning a long chain visits each dependent a bounded number of times", () => {
-  const { root } = project();
+  const { root } = project({
+    "deltra.yaml": { groups: { default: { packages: ["example"] } } },
+  });
   const [base] = prepare(root).project.packages;
   const packages = Array.from({ length: 400 }, (_, i) => ({
     ...base!,
@@ -126,6 +133,7 @@ test("planning a long chain visits each dependent a bounded number of times", ()
 test("scoped planning only consumes empty waivers when opted in and the target has work", () => {
   const { root } = project({
     ...packages,
+    "deltra.yaml": { groups: { all: { packages: ["**"] } } },
     ".deltra/a-waiver.md": "---\n---\nDocs only.\n",
     ".deltra/b.md": "---\nreact: patch\n---\nFix.\n",
   });

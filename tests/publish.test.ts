@@ -11,6 +11,7 @@ import { spawnSync } from "cross-spawn";
 
 test("skip private packages, preview, then retry after a dependency succeeds", async () => {
   const { root } = project({
+    "deltra.yaml": { groups: { default: { packages: ["**"] } } },
     "package.json": { private: true, workspaces: ["packages/*"] },
     "packages/editor/package.json": {
       name: "editor",
@@ -49,6 +50,7 @@ test("skip private packages, preview, then retry after a dependency succeeds", a
 });
 test("block cycles before writing", async () => {
   const { root } = project({
+    "deltra.yaml": { groups: { default: { packages: ["**"] } } },
     "package.json": { private: true, workspaces: ["*"] },
     "a/package.json": { name: "a", version: "1.0.0", dependencies: { b: "1.0.0" } },
     "b/package.json": { name: "b", version: "1.0.0", dependencies: { a: "1.0.0" } },
@@ -90,6 +92,7 @@ test("npm metadata distinguishes existing versions, missing packages and auth fa
   try {
     const registry = "http://127.0.0.1:" + (server.address() as AddressInfo).port + "/";
     const { root } = project({
+      "deltra.yaml": { groups: { default: { packages: ["example"] } } },
       "package.json": { name: "example", version: "1.0.0", publishConfig: { registry } },
     });
     const p = readProject(root);
@@ -143,7 +146,10 @@ test("publish a prerelease to a local registry and reconcile the next run", asyn
         version: "2.0.0-alpha.0",
         publishConfig: { registry },
       },
-      "deltra.yaml": { publish: { tool: "npm" } },
+      "deltra.yaml": {
+        publish: { tool: "npm" },
+        groups: { default: { packages: ["@deltra-test/local-fixture"] } },
+      },
       ".npmrc":
         "@deltra-test:registry=http://127.0.0.1:1/\nregistry=" +
         registry +
@@ -169,6 +175,7 @@ test("publish a prerelease to a local registry and reconcile the next run", asyn
 
 test("npm cannot pack catalog references from an npm manifest", async () => {
   const { root } = project({
+    "deltra.yaml": { groups: { default: { packages: ["example"] } } },
     "package.json": {
       name: "example",
       version: "1.0.0",
@@ -194,7 +201,10 @@ test("reject provenance on publishers that do not support it and allow package-l
     async write() {},
   };
   const projectEnabled = project({
-    "deltra.yaml": { publish: { provenance: true } },
+    "deltra.yaml": {
+      publish: { provenance: true },
+      groups: { default: { packages: ["example"] } },
+    },
     "package.json": {
       name: "example",
       version: "1.0.0",
@@ -205,6 +215,7 @@ test("reject provenance on publishers that do not support it and allow package-l
     "Provenance",
   );
   const packageEnabled = project({
+    "deltra.yaml": { groups: { default: { packages: ["example"] } } },
     "package.json": {
       name: "example",
       version: "1.0.0",
@@ -216,7 +227,10 @@ test("reject provenance on publishers that do not support it and allow package-l
     "Provenance",
   );
   const packageOptOut = project({
-    "deltra.yaml": { publish: { provenance: true } },
+    "deltra.yaml": {
+      publish: { provenance: true },
+      groups: { default: { packages: ["example"] } },
+    },
     "package.json": {
       name: "example",
       version: "1.0.0",
@@ -282,7 +296,10 @@ test("pack workspace and catalog ranges before publishing with npm and surface r
     const host = "127.0.0.1:" + (server.address() as AddressInfo).port;
     const registry = "http://" + host + "/";
     const { root } = project({
-      "deltra.yaml": { publish: { tool: "npm" } },
+      "deltra.yaml": {
+        publish: { tool: "npm" },
+        groups: { default: { packages: ["**"] } },
+      },
       "package.json": {
         private: true,
         packageManager: "bun@1.4.0",

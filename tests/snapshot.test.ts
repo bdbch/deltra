@@ -16,6 +16,7 @@ test("version only snapshot packages and preserve notes and changelogs", async (
       dependencies: { core: "^1.0.0" },
     },
     "packages/other/package.json": { name: "other", version: "1.0.0" },
+    "deltra.yaml": { groups: { default: { packages: ["**"] } } },
     ".deltra/api.md": "---\ncore: minor\n---\nAPI.",
     "CHANGELOG.md": "Old",
   });
@@ -49,20 +50,28 @@ test("version only snapshot packages and preserve notes and changelogs", async (
   expect(run().status).toBe(1);
 });
 test("an empty snapshot never falls through to a stable publish", () => {
-  const { root, write } = project();
+  const { root, write } = project({
+    "deltra.yaml": { groups: { default: { packages: ["example"] } } },
+  });
   expect(cli(root, "version", "--snapshot", "pr-42").stderr).toContain("No publishable changes");
   expect(cli(root, "publish", "--snapshot", "pr-42", "--dry-run").stderr).toContain(
     "No publishable snapshot",
   );
   for (const prerelease of ["snapshot", "snapshot.foo"]) {
-    write("deltra.yaml", { prerelease });
+    write("deltra.yaml", {
+      prerelease,
+      groups: { default: { packages: ["example"] } },
+    });
     expect(cli(root, "check").stderr).toContain("reserved");
   }
 });
 test("custom channels ending in snapshot keep their own lifecycle", async () => {
   const { root } = project({
     "package.json": { name: "example", version: "1.0.0-dev-snapshot.pr-42.0" },
-    "deltra.yaml": { prerelease: "dev-snapshot.pr-42" },
+    "deltra.yaml": {
+      prerelease: "dev-snapshot.pr-42",
+      groups: { default: { packages: ["example"] } },
+    },
   });
   expect(cli(root, "status").status).toBe(0);
   expect(cli(root, "publish", "--snapshot", "pr-42", "--dry-run").stderr).toContain(

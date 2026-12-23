@@ -9,7 +9,10 @@ import { readProject } from "../src/ecosystems/javascript/readProject.js";
 import { cli } from "./cli.js";
 
 test("release PRs reuse the same commit, leave local files alone and reconcile tags", () => {
-  const { root } = project({ ".deltra/a.md": "---\nexample: minor\n---\nFeature." });
+  const { root } = project({
+    "deltra.yaml": { groups: { default: { packages: ["example"] } } },
+    ".deltra/a.md": "---\nexample: minor\n---\nFeature.",
+  });
   const remote = project().root + "/remote.git";
   git(root, "init", "--bare", remote);
   git(root, "init", "-b", "main");

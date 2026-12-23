@@ -2,16 +2,16 @@
 
 Run `deltra <command> --help` for flags. Use `--dry-run` with any command that writes. A preview skips custom formatters and lockfile generation. Publishing previews still read the registry and, when requested, remote Git tags.
 
-| Command                                            | Result                                                                                     |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `init`                                             | Create missing `deltra.yaml` and `.deltra/`. Preserve existing files.                      |
-| `add`                                              | Write one Markdown note, called a Deltrafile.                                              |
-| `check`                                            | Validate configuration, packages, notes and the release plan.                              |
-| `status`                                           | Show proposed versions, reasons and range edits (`--group`, `--package`).                  |
-| `version`                                          | Apply the plan locally and remove consumed notes (`--group`, `--package`).                 |
-| [`release-pr`](publishing.md#release-pull-request) | Propose the same edits on your git forge (`--provider`, `--mode`, `--group`, `--package`). |
-| [`publish`](publishing.md)                         | Compare current manifests with the registry and publish missing versions.                  |
-| [`migrate`](migration.md)                          | Copy pending notes and convert supported settings.                                         |
+| Command                                            | Result                                                                                       |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `init`                                             | Create missing `deltra.yaml` (with a default group) and `.deltra/`. Preserve existing files. |
+| `add`                                              | Write one Markdown note, called a Deltrafile.                                                |
+| `check`                                            | Validate configuration, packages, notes and the release plan.                                |
+| `status`                                           | Show proposed versions, reasons and range edits (`--group`, `--package`).                    |
+| `version`                                          | Apply the plan locally and remove consumed notes (`--group`, `--package`).                   |
+| [`release-pr`](publishing.md#release-pull-request) | Propose the same edits on your git forge (`--provider`, `--mode`, `--group`, `--package`).   |
+| [`publish`](publishing.md)                         | Compare current manifests with the registry and publish missing versions.                    |
+| [`migrate`](migration.md)                          | Copy pending notes and convert supported settings.                                           |
 
 ## Add a note
 

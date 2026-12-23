@@ -18,6 +18,9 @@ To list just the released packages at the root, put this in `deltra.yaml`.
 
 ```yaml
 formatter: ./release-notes.mjs
+groups:
+  main:
+    packages: ["**"]
 ```
 
 Create `release-notes.mjs` next to it.

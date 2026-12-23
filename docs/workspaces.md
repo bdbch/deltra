@@ -2,7 +2,7 @@
 
 Deltra detects workspaces from `pnpm-workspace.yaml` or `workspaces` in `package.json`. It chooses the package manager from `packageManager`, then pnpm workspace metadata, then the lockfile, falling back to npm.
 
-An empty `deltra.yaml` versions every package independently. Add `groups` only for packages that share a version policy or prerelease channel.
+Define at least one group in `deltra.yaml` and assign every managed package to a group, even in a single-package repository. `deltra init` creates a `default` group with `packages: ["**"]`; split it into groups when packages share a version policy or prerelease channel.
 
 ```yaml
 includeRoot: false
@@ -17,9 +17,9 @@ groups:
     prerelease: beta
 ```
 
-- Patterns match package names. Prefix a pattern with `!` to exclude packages from a group.
-- An unknown exact package name or overlapping groups fail validation. An unmatched glob prints a warning.
-- Ungrouped packages use the top-level defaults.
+- Patterns match package names. Prefix a pattern with `!` to exclude packages from a group; for example `["@acme/*", "!@acme/very-special"]`.
+- An unknown exact package name, overlapping groups or a managed package that belongs to no non-ignored group fails validation. An unmatched glob prints a warning.
+- Every package that is not in `ignore` belongs to one group and uses that group's settings.
 - Private packages can receive versions and changelogs, but never publish. Use `ignore` to remove a package from Deltra completely, or `publish.exclude` to keep versioning enabled without publishing. Managed packages cannot use `workspace:` to depend on ignored packages.
 
 ## Versioning policies

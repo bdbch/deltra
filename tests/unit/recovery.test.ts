@@ -19,6 +19,7 @@ test.each(["timeout", "401", "403", "503", "connection reset"])(
   "retry after %s with two registries",
   async (error) => {
     const { root } = project({
+      "deltra.yaml": { groups: { default: { packages: ["**"] } } },
       "package.json": { private: true, workspaces: ["*"] },
       "a/package.json": { name: "a", version: "1.0.0" },
       "b/package.json": { name: "b", version: "2.0.0", dependencies: { a: "1.0.0" } },
@@ -54,7 +55,10 @@ test.each(["timeout", "401", "403", "503", "connection reset"])(
 
 test("block a tag downgrade and reject a prerelease on latest before writing", async () => {
   for (const version of ["1.0.0", "2.0.0-rc.1"]) {
-    const { root } = project({ "package.json": { name: "example", version } });
+    const { root } = project({
+      "deltra.yaml": { groups: { default: { packages: ["example"] } } },
+      "package.json": { name: "example", version },
+    });
     await expect(
       publish(
         readProject(root),

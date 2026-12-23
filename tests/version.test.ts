@@ -7,9 +7,10 @@ import { prepare } from "../src/execution/prepare.js";
 import { versionFiles } from "../src/execution/versionFiles.js";
 
 const major = "---\nexample: major\n---\nRemove old API.";
+const exampleGroup = { groups: { default: { packages: ["example"] } } };
 test("preview, enter, fix, switch, return and finalize without new changes", () => {
   const { root, write } = project({
-    "deltra.yaml": "prerelease: alpha",
+    "deltra.yaml": { ...exampleGroup, prerelease: "alpha" },
     ".deltra/change.md": major,
   });
   const before = () =>
@@ -32,11 +33,11 @@ test("preview, enter, fix, switch, return and finalize without new changes", () 
   apply("2.0.0-alpha.0");
   write(".deltra/fix.md", "---\nexample: patch\n---\nFix rendering.");
   apply("2.0.0-alpha.1");
-  write("deltra.yaml", "prerelease: beta");
+  write("deltra.yaml", { ...exampleGroup, prerelease: "beta" });
   apply("2.0.0-beta.0");
-  write("deltra.yaml", "prerelease: alpha");
+  write("deltra.yaml", { ...exampleGroup, prerelease: "alpha" });
   apply("2.0.0-alpha.2");
-  write("deltra.yaml", "{}");
+  write("deltra.yaml", { ...exampleGroup });
   apply("2.0.0");
   expect(existsSync(join(root, ".deltra/prerelease.json"))).toBe(false);
   const history = readFileSync(join(root, "CHANGELOG.md"), "utf8");
@@ -49,6 +50,7 @@ test("one root heading per day, stale snapshot detection and preservation of his
   const { root, write } = project({
     "package.json": { name: "example", version: "1.0.0", workspaces: ["packages/*"] },
     "CHANGELOG.md": "# Changelog\n\n## Previous\n\nOld.\n",
+    "deltra.yaml": { ...exampleGroup },
     ".deltra/change.md": major,
   });
   const stage = () => versionFiles(prepare(root), "2026-01-01", false).files;
@@ -66,6 +68,7 @@ test("one root heading per day, stale snapshot detection and preservation of his
 });
 test("a real npm lockfile follows the manifest", () => {
   const { root } = project({
+    "deltra.yaml": { ...exampleGroup },
     "package-lock.json": {
       name: "example",
       version: "1.0.0",
@@ -81,7 +84,10 @@ test("a real npm lockfile follows the manifest", () => {
   ).toBe("2.0.0");
 });
 test("reject stale or inconsistent state before changing files", () => {
-  const { root, write } = project({ "deltra.yaml": "prerelease: alpha", ".deltra/a.md": major });
+  const { root, write } = project({
+    "deltra.yaml": { ...exampleGroup, prerelease: "alpha" },
+    ".deltra/a.md": major,
+  });
   const stage = versionFiles(prepare(root), "2026-01-01", false);
   stage.files.apply();
   const state = JSON.parse(readFileSync(join(root, ".deltra/prerelease.json"), "utf8"));
@@ -106,7 +112,7 @@ test("migrates legacy .deltra/state.json to .deltra/prerelease.json and rejects 
   };
   const { root, write } = project({
     "package.json": { name: "example", version: "1.1.0-alpha.0" },
-    "deltra.yaml": "prerelease: alpha",
+    "deltra.yaml": { ...exampleGroup, prerelease: "alpha" },
     ".deltra/state.json": legacyState,
     ".deltra/fix.md": "---\nexample: patch\n---\nFix bug.\n",
   });
@@ -123,12 +129,15 @@ test("migrates legacy .deltra/state.json to .deltra/prerelease.json and rejects 
   expect(cli(root, "check").stderr).toContain("Found both .deltra/prerelease.json");
 });
 test("existing alpha can finalize without a state file or pending changes", () => {
-  const { root } = project({ "package.json": { name: "example", version: "3.0.0-alpha.53" } });
+  const { root } = project({
+    "deltra.yaml": { ...exampleGroup },
+    "package.json": { name: "example", version: "3.0.0-alpha.53" },
+  });
   expect(prepare(root).plan.releases[0]?.newVersion).toBe("3.0.0");
 });
 test("a stronger request changes the target and resets its counter", () => {
   const { root, write } = project({
-    "deltra.yaml": "prerelease: alpha",
+    "deltra.yaml": { ...exampleGroup, prerelease: "alpha" },
     ".deltra/a.md": "---\nexample: patch\n---\nFix.",
   });
   versionFiles(prepare(root), "2026-01-01", false).files.apply();
@@ -136,14 +145,18 @@ test("a stronger request changes the target and resets its counter", () => {
   expect(prepare(root).plan.releases[0]?.newVersion).toBe("2.0.0-alpha.0");
 });
 test("configuration changes invalidate an already staged release", () => {
-  const { root, write } = project({ ".deltra/a.md": major });
+  const { root, write } = project({
+    "deltra.yaml": { ...exampleGroup },
+    ".deltra/a.md": major,
+  });
   const { files } = versionFiles(prepare(root), "2026-01-01", false);
-  write("deltra.yaml", "prerelease: alpha");
+  write("deltra.yaml", { ...exampleGroup, prerelease: "alpha" });
   expect(() => files.apply()).toThrow("deltra.yaml");
   expect(prepare(root).plan.releases[0]?.newVersion).toBe("2.0.0-alpha.0");
 });
 test("a failed lockfile update preserves the manifest and intent", () => {
   const { root } = project({
+    "deltra.yaml": { ...exampleGroup },
     "package-lock.json": "{}",
     "package.json": {
       name: "example",

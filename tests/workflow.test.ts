@@ -30,7 +30,12 @@ test("a mixed workspace releases, repeats and finalizes without losing the stabl
       version: "1.0.0",
       dependencies: { "@demo/core": "workspace:*" },
     },
-    "deltra.yaml": config,
+    "deltra.yaml": {
+      groups: {
+        ...config.groups,
+        extensions: { packages: ["@demo/extension"] },
+      },
+    },
   });
   const run = (...args: string[]) => {
     const result = cli(root, ...args, "--json");
@@ -71,6 +76,7 @@ test("a mixed workspace releases, repeats and finalizes without losing the stabl
     groups: {
       core: { ...config.groups.core, prerelease: null },
       ui: { ...config.groups.ui, prerelease: null },
+      extensions: { packages: ["@demo/extension"] },
     },
   });
   run("version");
@@ -82,7 +88,7 @@ test("a restored prerelease note cannot advance the counter a second time", () =
   const note = "---\nexample: minor\n---\nAdd search.\n";
   const { root, write } = project({
     "package.json": { name: "example", version: "1.0.0" },
-    "deltra.yaml": { prerelease: "alpha" },
+    "deltra.yaml": { prerelease: "alpha", groups: { default: { packages: ["example"] } } },
     ".deltra/search.md": note,
   });
   expect(cli(root, "version").status).toBe(0);
@@ -96,6 +102,7 @@ test("a restored prerelease note cannot advance the counter a second time", () =
 });
 test("version does not create released.json and removes legacy released.json on release", () => {
   const { root, write } = project({
+    "deltra.yaml": { groups: { default: { packages: ["example"] } } },
     ".deltra/n.md": "---\nexample: patch\n---\nFix.\n",
   });
   expect(cli(root, "version").status).toBe(0);

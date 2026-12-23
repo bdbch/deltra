@@ -58,7 +58,10 @@ test("exclude Bumpy publish overrides without excluding versioning", () => {
     ".bumpy/n.md": "---\nexample: patch\n---\nFix.",
   });
   expect(cli(root, "migrate").stderr).toContain("publish.exclude");
-  write("deltra.yaml", { publish: { exclude: ["example"] } });
+  write("deltra.yaml", {
+    publish: { exclude: ["example"] },
+    groups: { default: { packages: ["example"] } },
+  });
   expect(cli(root, "migrate").status).toBe(0);
   expect(prepare(root).plan.releases).toHaveLength(1);
   expect(JSON.parse(cli(root, "publish", "--dry-run", "--json").stdout).packages).toEqual([]);
@@ -77,6 +80,31 @@ test("respect Bumpy scope wildcards, exact overrides and manifest precedence", (
   write("package.json", { name: "@demo/web", version: "1.0.0", bumpy: { skipNpmPublish: true } });
   expect(preview().status).toBe(1);
 });
+test("assign ignored packages no group and keep excluded fixed members separate", () => {
+  const { root } = project({
+    "package.json": { private: true, workspaces: ["packages/*"] },
+    "packages/core/package.json": { name: "@demo/core", version: "1.0.0" },
+    "packages/api/package.json": { name: "@demo/api", version: "1.0.0" },
+    "packages/docs/package.json": { name: "@demo/docs", version: "1.0.0" },
+    ".changeset/config.json": {
+      ignore: ["@demo/docs"],
+      fixed: [["@demo/*", "!@demo/api"]],
+    },
+    ".changeset/a.md": "---\n'@demo/core': minor\n---\nAPI.",
+  });
+  expect(cli(root, "migrate").status).toBe(0);
+  const prepared = prepare(root).project;
+  expect(prepared.packages.map((p) => [p.name, p.group?.name])).toEqual([
+    ["@demo/api", "independent-1"],
+    ["@demo/core", "fixed-1"],
+  ]);
+  expect(prepared.config.groups).toMatchObject([
+    { name: "fixed-1", packages: ["@demo/*", "!@demo/api"] },
+    { name: "independent-1", packages: ["@demo/api"] },
+  ]);
+  expect(prepared.ignoredDirs).toEqual(["packages/docs"]);
+});
+
 test("keep Changesets exclusions within a fixed group", () => {
   const { root } = project({
     "package.json": { private: true, workspaces: ["*"] },

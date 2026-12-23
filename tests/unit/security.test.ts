@@ -22,6 +22,7 @@ test.each([
   "https://registry.invalid/?token=dummy",
 ])("reject unsafe registry URLs before lookup", async (registry) => {
   const { root } = project({
+    "deltra.yaml": { groups: { default: { packages: ["example"] } } },
     "package.json": { name: "example", version: "1.0.0", publishConfig: { registry } },
   });
   const p = readProject(root);

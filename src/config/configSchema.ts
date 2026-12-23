@@ -26,7 +26,13 @@ const overrides = {
 
 const group = z.strictObject({
   ...overrides,
-  packages: z.array(name).min(1),
+  packages: z
+    .array(name)
+    .min(1)
+    .refine(
+      (patterns) => patterns.some((pattern) => !pattern.startsWith("!")),
+      "Expected at least one positive package pattern.",
+    ),
   versioning: z.enum(["independent", "fixed", "linked"]).default("independent"),
   releases: groupReleases.optional(),
 });
@@ -45,7 +51,9 @@ export const configSchema = z.strictObject({
   formatter: name.optional(),
   provider: providerConfigSchema.optional(),
   includeRoot: z.boolean().optional(),
-  groups: z.record(name, group).default({}),
+  groups: z
+    .record(name, group)
+    .refine((value) => Object.keys(value).length > 0, "Expected at least one group."),
   changedFilePatterns: z.array(name).min(1).optional(),
   ignore: z.array(name).default([]),
   releasePr: z

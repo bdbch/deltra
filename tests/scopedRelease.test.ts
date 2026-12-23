@@ -60,6 +60,7 @@ test("scoped version and status isolate one group or standalone package and trim
       groups: {
         review: { packages: ["@acme/review-core", "@acme/review-ui"], versioning: "fixed" },
         ai: { packages: ["@acme/ai-core"], versioning: "fixed", prerelease: "beta" },
+        ext: { packages: ["@acme/ext"] },
       },
     },
     "packages/review-core/package.json": { name: "@acme/review-core", version: "1.0.0" },
@@ -245,6 +246,7 @@ test("release-pr per-target mode creates separate branches and PRs, refreshes re
         groups: {
           review: { packages: ["@acme/review-core"], versioning: "fixed" },
           ai: { packages: ["@acme/ai-core"], versioning: "fixed" },
+          ext: { packages: ["@acme/ext"] },
         },
       },
       "packages/review-core/package.json": { name: "@acme/review-core", version: "1.0.0" },
@@ -263,13 +265,13 @@ test("release-pr per-target mode creates separate branches and PRs, refreshes re
     expect(first.out.targets.map((t: { branch: string }) => t.branch)).toEqual([
       "deltra/release/review",
       "deltra/release/ai",
-      "deltra/release/@acme/ext",
+      "deltra/release/ext",
     ]);
     expect(prs.get("deltra/release/review")?.title).toBe("Version packages (review)");
     expect(prs.get("deltra/release/review")?.body).toContain("Fix review anchoring.");
     expect(prs.get("deltra/release/review")?.body).not.toContain("Add AI streaming.");
     expect(prs.get("deltra/release/ai")?.title).toBe("Version packages (ai)");
-    expect(prs.get("deltra/release/@acme/ext")?.title).toBe("Version packages (@acme/ext)");
+    expect(prs.get("deltra/release/ext")?.title).toBe("Version packages (ext)");
 
     // 2. --mode single overrides deltra.yaml per-target to open one combined preview.
     const singlePreview = cli(root, "release-pr", "--mode", "single", "--dry-run", "--json");
@@ -288,7 +290,7 @@ test("release-pr per-target mode creates separate branches and PRs, refreshes re
     expect(afterMerge.code).toBe(0);
     expect(afterMerge.out.targets.map((t: { branch: string }) => t.branch)).toEqual([
       "deltra/release/ai",
-      "deltra/release/@acme/ext",
+      "deltra/release/ext",
     ]);
     // Verify deltra/release/ai is rebased directly onto the new main HEAD.
     const mainSha = git(root, "rev-parse", "HEAD").trim();
@@ -315,6 +317,10 @@ test("planTags scopes tags and GitHub Releases to published packages, renders gr
         review: {
           packages: ["@acme/review-core", "@acme/review-ui"],
           versioning: "fixed",
+          releases: { tag: "{group}@{version}", makeLatest: false },
+        },
+        ext: {
+          packages: ["@acme/ext"],
           releases: { tag: "{group}@{version}", makeLatest: false },
         },
       },
@@ -374,12 +380,12 @@ test("planTags scopes tags and GitHub Releases to published packages, renders gr
     makeLatest: "true",
   });
 
-  // 4. Publishing standalone ext creates a clean package release (not deltra/project/<hash>).
+  // 4. Publishing independent ext group creates a clean ext group release.
   const extPlan = planTags(proj, true, new Set(["@acme/ext"]));
-  expect(extPlan.tags).toEqual(["@acme/ext@1.2.0"]);
-  const extRelease = extPlan.releases.find((r) => r.tag === "@acme/ext@1.2.0");
+  expect(extPlan.tags).toEqual(["@acme/ext@1.2.0", "ext@1.2.0"]);
+  const extRelease = extPlan.releases.find((r) => r.tag === "ext@1.2.0");
   expect(extRelease).toEqual({
-    tag: "@acme/ext@1.2.0",
+    tag: "ext@1.2.0",
     body: "- Add ext command.",
     pre: false,
     makeLatest: "false",

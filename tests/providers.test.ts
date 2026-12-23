@@ -101,6 +101,9 @@ test("createProvider and resolveProvider forward custom url and remote to GitHub
   type: github
   url: https://ghe.example.com/api/v3
   remote: upstream
+groups:
+  default:
+    packages: ["demo"]
 `,
   });
   git(root, "init", "-q");
@@ -154,6 +157,9 @@ test("releaseBranch and planTags operate against a configured non-origin remote"
     "deltra.yaml": `provider:
   type: github
   remote: upstream
+groups:
+  default:
+    packages: ["demo"]
 `,
   });
   git(root, "init", "--bare", remote);
@@ -182,6 +188,7 @@ test("CLI validates --provider on release-pr and --release/--github/--provider o
   const remote = project().root + "/origin.git";
   const { root } = project({
     "package.json": { name: "demo", version: "1.0.0" },
+    "deltra.yaml": { groups: { default: { packages: ["demo"] } } },
     ".deltra/note.md": "---\ndemo: patch\n---\nFix bug.\n",
   });
   git(root, "init", "--bare", remote);
@@ -255,7 +262,14 @@ test("release-pr end-to-end honors provider.url and provider.remote from deltra.
     const remote = project().root + "/upstream.git";
     const { root } = project({
       "package.json": { name: "demo", version: "1.0.0" },
-      "deltra.yaml": `provider:\n  type: github\n  url: ${api}\n  remote: upstream\n`,
+      "deltra.yaml": `provider:
+  type: github
+  url: ${api}
+  remote: upstream
+groups:
+  default:
+    packages: ["demo"]
+`,
       ".deltra/feat.md": "---\ndemo: minor\n---\nAdd feature.\n",
     });
     git(root, "init", "--bare", remote);

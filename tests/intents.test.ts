@@ -22,7 +22,10 @@ test("check covers untracked files, rejects old waivers and accepts new ones", (
     "Initial",
   );
   const check = () => cli(root, "check", "--since", "HEAD");
-  write("deltra.yaml", { changedFilePatterns: ["**/*.js", "!**/*.test.js"] });
+  write("deltra.yaml", {
+    changedFilePatterns: ["**/*.js", "!**/*.test.js"],
+    groups: { default: { packages: ["example"] } },
+  });
   write("notes.md", "text");
   write("index.test.js", "");
   expect(check().status).toBe(0);

@@ -90,9 +90,8 @@ Use `@deltra/cli` for the npm package and `deltra` for the executable.
 Confirm publishing access to the `@deltra` scope before the first release.
 
 Keep the [command names](spec.md#commands) and [YAML keys](spec.md#configuration) in the specification.
-Start with `deltra init` and `deltra check`. Both work without a config file.
-`init` creates a minimal `deltra.yaml` and the `.deltra/` directory, preserves
-existing files and supports `--dry-run`. A second run makes no changes.
+Start with `deltra init` and `deltra check`. `init` works without a config file and creates a minimal `deltra.yaml` with a default group and the `.deltra/` directory, preserves existing files and supports `--dry-run`. A second run makes no changes. `check` requires a valid config with groups.
+All commands require every managed package to belong to a group. Group patterns select packages by name or glob and support `!` exclusions such as `["@package/package-*", "!@package/package-very-special"]`.
 
 ### Deltrafiles and coverage
 
