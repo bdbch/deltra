@@ -7,6 +7,7 @@ import { z } from "zod";
 import { FileSet } from "../execution/fileSet.js";
 import { convertConfig } from "./convertConfig.js";
 import { readConfig } from "../config/readConfig.js";
+import { discover } from "../ecosystems/javascript/discover.js";
 import { readProject } from "../ecosystems/javascript/readProject.js";
 import { parseIntent } from "../deltrafiles/parseIntent.js";
 import { readIntents } from "../deltrafiles/readIntents.js";
@@ -38,7 +39,15 @@ export async function migrate(
   const warnings: string[] = [];
   const sourceConfig = dir + (tool === "bumpy" ? "/_config.json" : "/config.json");
   const sourceSettings = files.read(sourceConfig)?.toString() ?? "{}";
-  const config = convertConfig(sourceSettings, tool, warnings);
+  const discovered = discover(root);
+  const includeRoot =
+    !discovered.monorepo ||
+    !!(discovered.rootPackage?.data.name && !discovered.rootPackage.data.private);
+  const packageNames = [
+    ...(includeRoot && discovered.rootPackage?.data.name ? [discovered.rootPackage.data.name] : []),
+    ...discovered.children.flatMap((child) => (child.data.name ? [child.data.name] : [])),
+  ];
+  const config = convertConfig(sourceSettings, tool, warnings, packageNames);
   const current = files.read("deltra.yaml")?.toString();
   if (current === undefined) files.set("deltra.yaml", config);
   else if (current !== config)

@@ -36,8 +36,11 @@ test("init previews and applies the same changes, then does nothing", () => {
   const result = run("init", "--json");
   expect(result.status).toBe(0);
   expect(JSON.parse(result.stdout)).toEqual({ ...JSON.parse(preview.stdout), dryRun: false });
-  expect(readFileSync(join(cwd, "deltra.yaml"), "utf8")).toBe("{}\n");
+  expect(readFileSync(join(cwd, "deltra.yaml"), "utf8")).toBe(
+    'groups:\n  default:\n    packages: ["**"]\n',
+  );
   expect(readdirSync(join(cwd, ".deltra"))).toEqual([]);
+  expect(run("check").status).toBe(0);
 
   writeFileSync(join(cwd, ".deltra/fix.md"), "existing intent");
   const repeat = run("init", "--json");

@@ -5,7 +5,8 @@ import { project } from "./project.js";
 import { cli } from "./cli.js";
 test.each(["ts", "mjs"])("a trusted %s formatter only runs on apply", (ext) => {
   const { root } = project({
-    "deltra.yaml": "formatter: ./custom." + ext,
+    "deltra.yaml":
+      "formatter: ./custom." + ext + '\ngroups:\n  default:\n    packages: ["example"]\n',
     ".deltra/fix.md": "---\nexample: patch\n---\nFix.",
     ["custom." + ext]:
       'import {writeFileSync} from "node:fs"; writeFileSync("loaded","");export default {formatPackage(ctx' +

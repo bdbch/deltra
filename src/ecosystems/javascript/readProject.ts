@@ -62,6 +62,14 @@ export function readProject(root: string, config = readConfig(root)) {
       owners.set(name, group);
     }
   }
+  const ungrouped = names.filter((name) => !owners.has(name));
+  if (ungrouped.length)
+    throw new Error(
+      "Ungrouped package" +
+        (ungrouped.length === 1 ? ": " : "s: ") +
+        ungrouped.join(", ") +
+        ". Add each package to a group or ignore it.",
+    );
   let catalogs: ReturnType<typeof catalog> | undefined;
   const packages = candidates
     .filter((p) => !ignored.has(p.name))

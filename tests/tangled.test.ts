@@ -69,12 +69,14 @@ test("parseTangledRepo handles SSH, HTTPS, handle, DID and rejects malformed inp
 
 test("deltra.yaml provider config defaults to github, supports shorthand/object and CLI override", () => {
   const { root } = project();
-  expect(readConfig(root, "").provider).toEqual({ type: "github" });
-  expect(readConfig(root, "provider: tangled\n").provider).toEqual({ type: "tangled" });
+  const groups = "groups:\n  default:\n    packages: [example]\n";
+  expect(readConfig(root, groups).provider).toEqual({ type: "github" });
+  expect(readConfig(root, "provider: tangled\n" + groups).provider).toEqual({ type: "tangled" });
   expect(
     readConfig(
       root,
-      "provider:\n  type: tangled\n  url: https://tangled.org\n  pdsUrl: https://pds.example\n  remote: tangled\n",
+      "provider:\n  type: tangled\n  url: https://tangled.org\n  pdsUrl: https://pds.example\n  remote: tangled\n" +
+        groups,
     ).provider,
   ).toEqual({
     type: "tangled",
@@ -82,9 +84,12 @@ test("deltra.yaml provider config defaults to github, supports shorthand/object 
     pdsUrl: "https://pds.example",
     remote: "tangled",
   });
-  expect(() => readConfig(root, "provider: unknown\n")).toThrow("deltra.yaml");
+  expect(() => readConfig(root, "provider: unknown\n" + groups)).toThrow("deltra.yaml");
   expect(() =>
-    readConfig(root, "provider:\n  type: tangled\n  pdsUrl: https://user:pass@pds.example\n"),
+    readConfig(
+      root,
+      "provider:\n  type: tangled\n  pdsUrl: https://user:pass@pds.example\n" + groups,
+    ),
   ).toThrow("embedded credentials");
 
   expect(getProviderSecretEnvVars()).toContain("TANGLED_APP_PASSWORD");
@@ -293,7 +298,13 @@ test("CLI creates a Tangled PR and pushes tags without an app password", async (
         version: "1.0.0",
         publishConfig: { registry: api + "/" },
       },
-      "deltra.yaml": `provider:\n  type: tangled\n  pdsUrl: ${api}\n`,
+      "deltra.yaml": `provider:
+  type: tangled
+  pdsUrl: ${api}
+groups:
+  default:
+    packages: ["tangled-demo"]
+`,
       ".deltra/feat.md": "---\ntangled-demo: minor\n---\nAdd Tangled support.\n",
     });
     async function run(...args: string[]) {

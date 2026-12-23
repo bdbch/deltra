@@ -274,7 +274,7 @@ test("release-pr supports custom formatReleasePr, formatPackage, empty notes and
     // 1. Custom formatPackage alone flows into the built-in release PR body.
     const pkgOnly = project({
       "package.json": { name: "pkg-formatter-demo", version: "1.0.0" },
-      "deltra.yaml": "formatter: ./pkg-formatter.mjs\n",
+      "deltra.yaml": "formatter: ./pkg-formatter.mjs\ngroups:\n  default:\n    packages: ['**']\n",
       ".deltra/feat.md": "---\npkg-formatter-demo: minor\n---\nAdd widget.\n",
       "pkg-formatter.mjs": `export default {
         formatPackage(ctx) {
@@ -291,7 +291,7 @@ test("release-pr supports custom formatReleasePr, formatPackage, empty notes and
     // 2. Custom formatPackage + formatReleasePr combined, with dry-run & trust checks.
     const combined = project({
       "package.json": { name: "custom-pr-pkg", version: "1.0.0" },
-      "deltra.yaml": "formatter: ./pr-formatter.mjs\n",
+      "deltra.yaml": "formatter: ./pr-formatter.mjs\ngroups:\n  default:\n    packages: ['**']\n",
       ".deltra/feat.md": "---\ncustom-pr-pkg: minor\n---\nAdd custom PR support.\n",
       "pr-formatter.mjs": `export default {
         formatPackage(ctx) {
@@ -322,7 +322,8 @@ test("release-pr supports custom formatReleasePr, formatPackage, empty notes and
     // 3. Empty deltrafile still enforces --allow-formatter and runs formatReleasePr.
     const emptyNote = project({
       "package.json": { name: "empty-note-pkg", version: "1.0.0" },
-      "deltra.yaml": "formatter: ./empty-formatter.mjs\n",
+      "deltra.yaml":
+        "formatter: ./empty-formatter.mjs\ngroups:\n  default:\n    packages: ['**']\n",
       ".deltra/waiver.md": "---\n---\n",
       "empty-formatter.mjs": `export default {
         formatReleasePr(ctx) {
@@ -339,7 +340,7 @@ test("release-pr supports custom formatReleasePr, formatPackage, empty notes and
     // 4. Empty return value from formatReleasePr fails before creating a PR.
     const badFormatter = project({
       "package.json": { name: "bad-formatter-pkg", version: "1.0.0" },
-      "deltra.yaml": "formatter: ./bad-formatter.mjs\n",
+      "deltra.yaml": "formatter: ./bad-formatter.mjs\ngroups:\n  default:\n    packages: ['**']\n",
       ".deltra/fix.md": "---\nbad-formatter-pkg: patch\n---\nFix.\n",
       "bad-formatter.mjs": `export default {
         formatReleasePr() {
@@ -357,7 +358,7 @@ test("release-pr supports custom formatReleasePr, formatPackage, empty notes and
     // 5. Oversized custom formatReleasePr output is truncated cleanly with a warning.
     const hugeFormatter = project({
       "package.json": { name: "huge-formatter-pkg", version: "1.0.0" },
-      "deltra.yaml": "formatter: ./huge-formatter.mjs\n",
+      "deltra.yaml": "formatter: ./huge-formatter.mjs\ngroups:\n  default:\n    packages: ['**']\n",
       ".deltra/fix.md": "---\nhuge-formatter-pkg: patch\n---\nFix.\n",
       "huge-formatter.mjs": `export default {
         formatReleasePr() {

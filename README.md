@@ -45,7 +45,7 @@ In CI, use `deltra release-pr` instead of `deltra version` to review changes in 
 
 ## Configure a monorepo
 
-Create `deltra.yaml` in the workspace root. An empty file versions every package independently. Add `groups` to share a version policy or prerelease channel.
+Create `deltra.yaml` in the workspace root. Every managed package must belong to a group, including in a single-package repository. `deltra init` writes a `default` group covering every package so you can split it into product groups as the project grows.
 
 ```yaml
 ignore: ["@acme/playground"]

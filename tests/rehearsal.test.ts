@@ -9,7 +9,10 @@ import { readProject } from "../src/ecosystems/javascript/readProject.js";
 test("rehearse a complete release train without uploading", async () => {
   const { root, write } = project({ "package.json": { name: "@deltra/cli", version: "0.0.0" } });
   async function release(prerelease: string | null, version: string, bump?: string) {
-    write("deltra.yaml", { prerelease });
+    write("deltra.yaml", {
+      prerelease,
+      groups: { default: { packages: ["@deltra/cli"] } },
+    });
     if (bump)
       write(
         ".deltra/" + bump + ".md",

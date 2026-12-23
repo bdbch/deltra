@@ -15,7 +15,7 @@ deltra check
 deltra status
 ```
 
-`deltra status` prints `1.2.3 -> 1.2.4`. `package.json` is still `1.2.3`.
+`deltra init` creates `deltra.yaml` with a `default` group matching every package. Adjust the groups to split packages that share a version policy or prerelease channel. `deltra status` prints `1.2.3 -> 1.2.4`. `package.json` is still `1.2.3`.
 
 Commit `deltra.yaml` and the new Markdown file under `.deltra/` with your code.
 

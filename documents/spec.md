@@ -27,7 +27,7 @@ releases:
   strategy: group
 ```
 
-Accept empty YAML. In a monorepo, include a public root and exclude a private root unless `includeRoot` overrides the default. Group settings override global settings. An omitted `prerelease` inherits the global value. Explicit `null` selects stable releases. Reject unknown keys, invalid types, unknown package names and overlapping groups. Warn when a glob matches no packages.
+Accept mandatory nonempty `groups` and reject empty YAML. In a monorepo, include a public root and exclude a private root unless `includeRoot` overrides the default. Every managed package must belong to exactly one group; ignored packages are exempt. Group settings override global settings. An omitted `prerelease` inherits the global value. Explicit `null` selects stable releases. Reject unknown keys, invalid types, unknown package names, groups without a positive pattern, ungrouped packages and overlapping groups. Group `packages` patterns support `!` exclusions. Warn when a glob matches no packages.
 
 ## Discovery and deltrafiles
 
@@ -75,7 +75,7 @@ Use the [root changelog rules](decisions.md#root-changelog) with an explicit UTC
 
 | Command | Contract |
 | --- | --- |
-| init | Discover project and create minimal config |
+| init | Discover project and create minimal config with a default group |
 | add | Interactive Git-based package preselection, searchable list, group selection, bump and summary; noninteractive equivalents; --empty |
 | status | Read-only full release preview with reasons |
 | check | Validate config/files; --since origin/main checks changed package coverage |
@@ -89,7 +89,7 @@ All mutating commands support `--dry-run`. Dry runs must leave files, refs, regi
 ## Publishing and Git
 
 Respect registry routing, npmrc, publishConfig and package-manager authentication. Publish dependencies first; parallelize independent nodes; skip already published versions; block dependents on failed dependencies. Retry missing versions without rollback. Stable tag latest, prerelease tag from channel, group/global override. Dist-tag recovery and cycle behavior require tests.
-Default tags vVERSION for single package and PACKAGE@VERSION for monorepos, configurable. Platform release modes none/package/group/project; default group with project fallback. Proposed: aggregate ungrouped packages into project release; define stable aggregate tag identity and retry reconciliation before shipping.
+Default tags vVERSION for single package and PACKAGE@VERSION for monorepos, configurable. Platform release modes none/package/group/project; default group. Explicit project mode aggregates all published packages into one project release.
 
 ## Migration and validation
 

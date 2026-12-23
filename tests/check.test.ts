@@ -26,16 +26,15 @@ function check(...args: string[]) {
   });
 }
 
-test("check works without Git or a config and creates no files", () => {
+test("check requires configured groups and creates no files", () => {
   const result = check("--json");
-  expect(result.status).toBe(0);
-  expect(result.stderr).toBe("");
-  expect(JSON.parse(result.stdout)).toEqual({ schemaVersion: 1, command: "check", valid: true });
+  expect(result.status).toBe(1);
+  expect(JSON.parse(result.stdout).error).toContain("groups");
   expect(readdirSync(cwd)).toEqual(["package.json"]);
 });
 
-test("check accepts a config with only comments", () => {
-  writeFileSync(join(cwd, "deltra.yaml"), "# Use defaults\n");
+test("check accepts a minimal config with groups", () => {
+  writeFileSync(join(cwd, "deltra.yaml"), "groups:\n  default:\n    packages: [example]\n");
   expect(check().status).toBe(0);
 });
 
@@ -66,8 +65,10 @@ groups:
 });
 
 test.each([
-  ["includeRoot: 'false'", "includeRoot"],
+  ["groups: {}", "groups"],
   ["groups: { ui: { packages: [] } }", "groups.ui.packages"],
+  ["groups: { ui: { packages: ['!example'] } }", "groups.ui.packages"],
+  ["includeRoot: 'false'", "includeRoot"],
   ["groups: { ui: { packages: [ui], versioning: other } }", "groups.ui.versioning"],
   ["groups: { ui: { packages: [ui], typo: true } }", "typo"],
   ["prerelease: alpha.01", "prerelease"],
@@ -95,8 +96,18 @@ test.each([
   expect(output.error).toContain(field);
 });
 
+test("check rejects packages outside configured groups", () => {
+  writeFileSync(join(cwd, "deltra.yaml"), 'groups:\n  default:\n    packages: ["other-*"]\n');
+  const result = check("--json");
+  expect(result.status).toBe(1);
+  expect(JSON.parse(result.stdout).error).toContain("Ungrouped package: example");
+});
+
 test("check reports errors on stderr in text mode", () => {
-  writeFileSync(join(cwd, "deltra.yaml"), "releases: {strategy: invalid}");
+  writeFileSync(
+    join(cwd, "deltra.yaml"),
+    "releases: {strategy: invalid}\ngroups: { default: { packages: [example] } }\n",
+  );
   const result = check();
   expect(result.status).toBe(1);
   expect(result.stdout).toBe("");
@@ -108,7 +119,10 @@ test("check never silently skips coverage checks", () => {
 });
 
 test("check accepts shorthand and object provider configuration", () => {
-  writeFileSync(join(cwd, "deltra.yaml"), "provider: github\n");
+  writeFileSync(
+    join(cwd, "deltra.yaml"),
+    "provider: github\ngroups: { default: { packages: [example] } }\n",
+  );
   expect(check().status).toBe(0);
   expect(readConfig(cwd).provider).toEqual({ type: "github" });
 
@@ -118,6 +132,7 @@ test("check accepts shorthand and object provider configuration", () => {
   type: github
   url: https://ghe.example.com/api/v3
   remote: upstream
+groups: { default: { packages: [example] } }
 `,
   );
   expect(check().status).toBe(0);
@@ -133,6 +148,7 @@ test("check emits a schema for YAML editors", () => {
   expect(result.status).toBe(0);
   const schema = JSON.parse(result.stdout);
   expect(schema.additionalProperties).toBe(false);
+  expect(schema.required).toContain("groups");
   expect(schema.properties.dependencyUpdates.enum).toEqual(["out-of-range", "always"]);
   expect(schema.properties.provider.anyOf).toEqual([
     { type: "string", enum: [...PROVIDER_TYPES] },

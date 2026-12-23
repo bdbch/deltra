@@ -57,6 +57,7 @@ test("release PR through merge, npm upload, Git tags and GitHub recovery on loop
         version: "1.0.0",
         publishConfig: { registry: api + "/" },
       },
+      "deltra.yaml": { groups: { default: { packages: ["deltra-local-flow"] } } },
       ".npmrc": "registry=" + api + "/\n//" + host + "/:_authToken=test-only\nfetch-retries=0\n",
       ".deltra/a.md": "---\ndeltra-local-flow: patch\n---\nFix.",
     });
@@ -151,7 +152,10 @@ test("select GitHub release granularity and exclude version-only packages", () =
     ["project", 1],
   ] as const) {
     write("deltra.yaml", {
-      groups: { pair: { packages: ["a", "b"] } },
+      groups: {
+        pair: { packages: ["a", "b"] },
+        rest: { packages: ["c", "d"] },
+      },
       publish: { exclude: ["d"] },
       releases: { strategy },
     });

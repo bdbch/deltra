@@ -4,7 +4,7 @@ Start on a clean branch. Finish active prereleases with your current tool and pa
 
 ## Preview the import
 
-Run this before `deltra init`. Deltra keeps an existing `deltra.yaml`, even an empty one.
+Run this before `deltra init`. Deltra keeps an existing `deltra.yaml` and reports it in the warnings.
 
 ```sh
 deltra migrate --dry-run --json
@@ -12,12 +12,12 @@ deltra migrate --dry-run --json
 
 Deltra detects `.changeset/` or `.bumpy/`. If both exist, choose `--from changesets` or `--from bumpy`. Review `config`, `paths` and `warnings`.
 
-| Source                                            | Import                                                                                      |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Pending Markdown notes                            | Copy notes with package names and `patch`, `minor` or `major` bumps. Empty notes are valid. |
-| `.changeset/config.json` or `.bumpy/_config.json` | Convert `fixed`, `linked` and `ignore`. Review other settings in the warnings.              |
-| Bumpy `updateInternalDependencies: patch`         | Set `dependencyUpdates: always`. Check optional and peer updates.                           |
-| Existing versions and changelogs                  | Leave them in place.                                                                        |
+| Source                                            | Import                                                                                                                          |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Pending Markdown notes                            | Copy notes with package names and `patch`, `minor` or `major` bumps. Empty notes are valid.                                     |
+| `.changeset/config.json` or `.bumpy/_config.json` | Convert `fixed`, `linked` and `ignore`; remaining packages go into an independent group. Review other settings in the warnings. |
+| Bumpy `updateInternalDependencies: patch`         | Set `dependencyUpdates: always`. Check optional and peer updates.                                                               |
+| Existing versions and changelogs                  | Leave them in place.                                                                                                            |
 
 Nested directories, `pre.json`, unknown packages and unsupported bump types block the import. Resolve them in the source project and preview again. Recreate custom changelog logic as a [formatter](changelogs.md).
 

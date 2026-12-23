@@ -1,6 +1,6 @@
 # Configuration
 
-Put `deltra.yaml` in your project or workspace root. An empty file works out of the box and versions every package independently. Add only the options you need.
+Put `deltra.yaml` in your project or workspace root. Define at least one group and assign every managed package to a group, even in a single-package repository. `deltra init` creates a `default` group with `packages: ["**"]`. Add only the options you need.
 
 ```yaml
 changedFilePatterns: ["src/**", "package.json", "!**/*.test.ts"]
@@ -43,17 +43,17 @@ groups:
 
 ## Groups (`groups.<name>`)
 
-Each package can belong to at most one group. Group values override top-level project values. Use `["@acme/*", "!@acme/preview"]` to exclude a package from a glob. See [Workspaces](workspaces.md) for versioning rules.
+Each managed package must belong to exactly one group, and `groups` must contain at least one group. Ignored packages are exempt. Group values override top-level project values. Use `["@acme/*", "!@acme/preview"]` to exclude packages from a glob; excluded packages need another group or `ignore`. See [Workspaces](workspaces.md) for versioning rules.
 
-| Option                | Default               | Effect                                                                                    |
-| --------------------- | --------------------- | ----------------------------------------------------------------------------------------- |
-| `packages`            | required              | Package names or globs in the group. Must include at least one positive pattern.          |
-| `versioning`          | `independent`         | `independent`, `linked`, or `fixed`.                                                      |
-| `prerelease`          | project default       | Channel for this group. Set `null` to keep the group stable when a global channel is set. |
-| `dependencyUpdates`   | project default       | `out-of-range` or `always`.                                                               |
-| `publish.tag`         | project default       | Registry dist-tag for this group.                                                         |
-| `releases.tag`        | `releases.groupTag`   | Git tag template for this group's GitHub Release. Must include `{version}`.               |
-| `releases.makeLatest` | `releases.makeLatest` | `true`, `false`, or `"legacy"`. Always `"false"` for prereleases.                         |
+| Option                | Default               | Effect                                                                                                       |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `packages`            | required              | Package names or globs in the group. Must include at least one positive pattern. Prefix with `!` to exclude. |
+| `versioning`          | `independent`         | `independent`, `linked`, or `fixed`.                                                                         |
+| `prerelease`          | project default       | Channel for this group. Set `null` to keep the group stable when a global channel is set.                    |
+| `dependencyUpdates`   | project default       | `out-of-range` or `always`.                                                                                  |
+| `publish.tag`         | project default       | Registry dist-tag for this group.                                                                            |
+| `releases.tag`        | `releases.groupTag`   | Git tag template for this group's GitHub Release. Must include `{version}`.                                  |
+| `releases.makeLatest` | `releases.makeLatest` | `true`, `false`, or `"legacy"`. Always `"false"` for prereleases.                                            |
 
 ## Publishing (`publish`)
 
@@ -73,6 +73,9 @@ provider:
   type: github
   url: https://github.example.com/api/v3
   remote: upstream
+groups:
+  main:
+    packages: ["**"]
 ```
 
 | Option            | Default  | Effect                                                                                  |
@@ -92,6 +95,9 @@ Use `provider: gitlab` for GitLab.com. For a self-hosted instance, set the insta
 provider:
   type: gitlab
   url: https://gitlab.example.com
+groups:
+  main:
+    packages: ["**"]
 ```
 
 Deltra checks `GITLAB_API_URL`, `GITLAB_URL`, `provider.url`, `CI_API_V4_URL`, and `CI_SERVER_URL` in that order. If none are set, it uses `https://gitlab.com/api/v4`. Set `GITLAB_API_URL` to the full API URL, including `/api/v4`.
@@ -120,4 +126,7 @@ Add this comment to the top of `deltra.yaml`:
 
 ```yaml
 # yaml-language-server: $schema=./deltra.schema.json
+groups:
+  main:
+    packages: ["**"]
 ```

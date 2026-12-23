@@ -26,6 +26,7 @@ test.each(["bun", "pnpm", "yarn"])(
         dependencies: { core: "catalog:" },
         devDependencies: { core: "catalog:ui" },
       },
+      "deltra.yaml": { groups: { default: { packages: ["**"] } } },
       ".deltra/api.md": "---\ncore: major\n---\nAPI.",
     });
     const p = prepare(root);
@@ -54,7 +55,12 @@ test("reject a shared catalog edit that would change a stable consumer behind it
       version: "1.0.0",
       dependencies: { core: "catalog:default" },
     },
-    "deltra.yaml": { groups: { beta: { packages: ["core", "beta"], prerelease: "beta" } } },
+    "deltra.yaml": {
+      groups: {
+        beta: { packages: ["core", "beta"], prerelease: "beta" },
+        stable: { packages: ["stable"] },
+      },
+    },
     ".deltra/api.md": "---\ncore: minor\nstable: patch\n---\nAPI.",
   });
   expect(() => prepare(root)).toThrow("Conflicting ranges for core");

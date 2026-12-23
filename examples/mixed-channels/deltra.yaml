@@ -6,3 +6,5 @@ groups:
   ui:
     packages: ["@example/ui"]
     prerelease: beta
+  plugin:
+    packages: ["@example/plugin"]

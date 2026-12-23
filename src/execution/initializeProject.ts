@@ -19,6 +19,7 @@ export function initializeProject(root: string, dryRun: boolean): string[] {
   if (dryRun) return changes;
 
   if (!directory) mkdirSync(directoryPath);
-  if (!config) writeFileSync(configPath, "{}\n", { flag: "wx" });
+  if (!config)
+    writeFileSync(configPath, 'groups:\n  default:\n    packages: ["**"]\n', { flag: "wx" });
   return changes;
 }

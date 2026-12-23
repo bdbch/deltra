@@ -211,15 +211,17 @@ test("resolveGitLabApiUrl follows env and config precedence", () => {
 
 test("provider config defaults to GitHub, supports shorthand and object syntax, and validates inputs", () => {
   const { root } = project();
-  expect(readConfig(root, "").provider).toEqual({ type: "github" });
-  expect(readConfig(root, "provider: gitlab\n").provider).toEqual({ type: "gitlab" });
+  const groups = "groups:\n  default:\n    packages: [example]\n";
+  expect(readConfig(root, groups).provider).toEqual({ type: "github" });
+  expect(readConfig(root, "provider: gitlab\n" + groups).provider).toEqual({ type: "gitlab" });
   expect(
-    readConfig(root, "provider:\n  type: gitlab\n  url: https://gitlab.example.com\n").provider,
+    readConfig(root, "provider:\n  type: gitlab\n  url: https://gitlab.example.com\n" + groups)
+      .provider,
   ).toEqual({ type: "gitlab", url: "https://gitlab.example.com" });
 
-  expect(() => readConfig(root, "provider: bitbucket\n")).toThrow("deltra.yaml");
+  expect(() => readConfig(root, "provider: bitbucket\n" + groups)).toThrow("deltra.yaml");
   expect(() =>
-    readConfig(root, "provider:\n  type: gitlab\n  url: ftp://gitlab.example.com\n"),
+    readConfig(root, "provider:\n  type: gitlab\n  url: ftp://gitlab.example.com\n" + groups),
   ).toThrow("deltra.yaml");
   expect(() => resolveProvider(root, { type: "github" }, "invalid")).toThrow(
     'Unknown provider "invalid".',
@@ -280,6 +282,7 @@ test("resolveProvider does not forward a GitLab URL when overridden to GitHub", 
 test("CLI rejects invalid --provider flags and conflicting --github + --provider gitlab", () => {
   const { root } = project({
     "package.json": { name: "demo", version: "1.0.0" },
+    "deltra.yaml": { groups: { default: { packages: ["demo"] } } },
   });
   const badPr = cli(root, "release-pr", "--provider", "unknown", "--json");
   expect(badPr.status).toBe(1);
@@ -383,7 +386,13 @@ test("CLI release-pr and publish --release work end-to-end with GitLab provider"
       },
       ".npmrc":
         "registry=" + baseUrl + "/\n//" + host + "/:_authToken=test-only\nfetch-retries=0\n",
-      "deltra.yaml": `provider:\n  type: gitlab\n  url: ${baseUrl}\n`,
+      "deltra.yaml": `provider:
+  type: gitlab
+  url: ${baseUrl}
+groups:
+  default:
+    packages: ["gitlab-demo"]
+`,
       ".deltra/feat.md": "---\ngitlab-demo: minor\n---\nAdd GitLab support.\n",
     });
     git(root, "init", "-q", "-b", "main");

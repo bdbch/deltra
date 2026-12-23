@@ -1,3 +1,6 @@
+groups:
+  cli:
+    packages: ["@deltra/cli"]
 prerelease: alpha
 publish:
   tool: npm

@@ -267,6 +267,9 @@ test("Codeberg/Forgejo/Gitea register config schema, secret stripping, and provi
   type: forgejo
   url: https://forge.example.com
   remote: upstream
+groups:
+  default:
+    packages: ["demo"]
 `,
   });
   git(root, "init", "-q");
@@ -407,7 +410,13 @@ test("release-pr and publish --release work end-to-end with Codeberg/Forgejo on 
         version: "1.0.0",
         publishConfig: { registry: baseUrl + "/" },
       },
-      "deltra.yaml": `provider:\n  type: forgejo\n  url: ${baseUrl}\n`,
+      "deltra.yaml": `provider:
+  type: forgejo
+  url: ${baseUrl}
+groups:
+  default:
+    packages: ["deltra-codeberg-flow"]
+`,
       ".npmrc": `registry=${baseUrl}/\n//${host}/:_authToken=test-only\nfetch-retries=0\n`,
       ".deltra/feat.md": "---\ndeltra-codeberg-flow: minor\n---\nAdd Forgejo support.\n",
     });
