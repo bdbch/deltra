@@ -1,0 +1,102 @@
+---
+title: Release pull requests
+description: Propose version bumps and changelogs in a pull request or merge request.
+---
+
+`deltra release-pr` stages the same plan as `deltra version`, pushes a release branch, and creates
+or updates a pull request (or GitLab merge request). Reviewers see version bumps, dependency edits,
+changelogs, and consumed notes before anything is published.
+
+## Prerequisites
+
+Run `release-pr` from a clean repository root with a Git author configured. `HEAD` must match the
+remote base branch (default `main`).
+
+Set credentials for the configured provider; GitHub is the default:
+
+- GitHub: `GH_TOKEN` or `GITHUB_TOKEN` with `contents: write` and `pull-requests: write`
+- GitLab: `GITLAB_TOKEN` with permission to create and update merge requests
+- Codeberg: `CODEBERG_TOKEN`
+- Forgejo: `FORGEJO_TOKEN`
+- Gitea: `GITEA_TOKEN`
+- Tangled: `TANGLED_HANDLE` and `TANGLED_APP_PASSWORD`
+
+For self-hosted instances and repository overrides, see
+[Git forge providers](/docs/advanced/providers).
+
+## Preview and run
+
+```sh
+deltra release-pr --dry-run
+deltra release-pr --dry-run --json
+deltra release-pr
+```
+
+A dry run calculates the branch name, title, file paths, and PR body without pushing or calling the
+provider API.
+
+Useful options:
+
+```sh
+deltra release-pr --base main --branch deltra/release
+deltra release-pr --provider github
+deltra release-pr --provider gitlab
+deltra release-pr --mode per-target
+deltra release-pr --group core
+deltra release-pr --package @acme/core
+```
+
+- `--base <branch>` sets the target branch (default `main`).
+- `--branch <name>` sets the release branch (default `deltra/release`, or a prefix in
+  `per-target` mode).
+- `--provider <name>` overrides the provider configured in `deltra.yaml`.
+- `--group` and `--package` scope the release PR to one target. They cannot be combined with
+  `--mode per-target`.
+
+## Modes
+
+### Single mode (default)
+
+Creates or updates one pull request on `deltra/release` without checking the branch out. If you
+scope the PR with `--group` or `--package`, the default branch becomes `deltra/release/<target>`.
+
+### Per-target mode
+
+Set `--mode per-target` or configure:
+
+```yaml
+releasePr:
+  mode: per-target
+```
+
+Deltra discovers every configured group and standalone package, then maintains one branch
+(`deltra/release/<target>`) and one PR per target that has changes. Changes listed in one
+Deltrafile can be split naturally: notes scoped only to one target are consumed there, while shared
+notes are trimmed for each target.
+
+## Updating existing release PRs
+
+Rerunning `release-pr` updates the existing PR body and branch. If a branch has no Deltra marker
+(it was created manually or edited outside Deltra), Deltra refuses to overwrite it — choose another
+`--branch` or resolve the manual change.
+
+After a release PR merges, rerunning `release-pr` rebases remaining open release PRs (in
+`per-target` mode) onto the new `HEAD`.
+
+## Custom PR bodies
+
+The built-in formatter renders package changelog sections into the PR body. To customize it,
+implement `formatReleasePr` in a [custom formatter](/docs/advanced/changelogs) and allow trusted code
+to run:
+
+```sh
+deltra release-pr --allow-formatter
+```
+
+Dry runs skip custom formatter modules, even if `--allow-formatter` is passed.
+
+## Next steps
+
+- [CI and automation](/docs/guide/ci) shows a complete GitHub Actions workflow.
+- [Publishing](/docs/guide/publishing) covers publishing after the release PR merges.
+- Command flags and JSON response shape are in [`deltra release-pr`](/docs/cli/release-pr).

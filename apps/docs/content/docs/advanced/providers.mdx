@@ -1,0 +1,125 @@
+---
+title: Git forge providers
+description: Use GitHub, GitLab, Codeberg, Forgejo, Gitea, or Tangled for release PRs and forge releases.
+---
+
+By default, Deltra uses GitHub (`provider: github`) and the `origin` Git remote. Configure
+`provider` when targeting a self-hosted API endpoint, a different Git remote, or another forge.
+
+```yaml
+provider: github
+```
+
+Object form:
+
+```yaml
+provider:
+  type: forgejo
+  url: https://git.example.com
+  remote: upstream
+```
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `provider.type` | `github` | Choose `github`, `codeberg`, `forgejo`, `gitea`, `tangled`, or `gitlab`. |
+| `provider.url` | unset | Optional HTTP(S) API or instance URL for self-hosted forges. Credentials are rejected. |
+| `provider.remote` | `origin` | Git remote used when pushing release branches, tags, and resolving the repository. |
+| `provider.pdsUrl` | auto | For Tangled, override the personal data server discovered from your DID. |
+
+The CLI flag `--provider <name>` overrides the provider type for `release-pr` and `publish`. When it
+differs from the configured type, provider-specific options such as `url`, `remote`, and `pdsUrl`
+are not carried over.
+
+## Supported providers
+
+| Provider | Token variable | Repository resolution |
+| --- | --- | --- |
+| GitHub | `GH_TOKEN` or `GITHUB_TOKEN` | `GITHUB_REPOSITORY` or the configured remote URL |
+| GitLab | `GITLAB_TOKEN` (needed for merge requests); `CI_JOB_TOKEN` can create releases | `GITLAB_PROJECT`, `CI_PROJECT_PATH`, `CI_PROJECT_ID`, or the remote URL |
+| Codeberg | `CODEBERG_TOKEN` | `CODEBERG_REPOSITORY` or the remote URL |
+| Forgejo | `FORGEJO_TOKEN` | `FORGEJO_REPOSITORY` or the remote URL |
+| Gitea | `GITEA_TOKEN` | `GITEA_REPOSITORY` or the remote URL |
+| Tangled | `TANGLED_HANDLE` and `TANGLED_APP_PASSWORD` for release PRs | `TANGLED_REPOSITORY` or the remote URL |
+
+Deltra removes provider secret environment variables from child package manager processes so
+package scripts and publishing tools never receive forge credentials.
+
+## GitHub
+
+```yaml
+provider:
+  type: github
+  url: https://github.example.com/api/v3
+  remote: upstream
+```
+
+Deltra uses `GITHUB_API_URL` when set, then `provider.url`, then `https://api.github.com`. Set
+`GITHUB_REPOSITORY` to `owner/repository` if the remote URL cannot be parsed.
+
+## GitLab
+
+Use `provider: gitlab` for GitLab.com. For a self-hosted instance, set the instance URL or the full
+API v4 URL:
+
+```yaml
+provider:
+  type: gitlab
+  url: https://gitlab.example.com
+```
+
+API URL resolution order:
+
+1. `GITLAB_API_URL` (full API URL, including `/api/v4`)
+2. `GITLAB_URL` (instance URL; `/api/v4` is appended)
+3. `provider.url`
+4. `CI_API_V4_URL`
+5. `CI_SERVER_URL`
+6. `https://gitlab.com/api/v4`
+
+Set `GITLAB_PROJECT` to a project path such as `group/subgroup/project` or a numeric project ID.
+Otherwise Deltra checks `CI_PROJECT_PATH`, `CI_PROJECT_ID`, then the configured remote.
+
+## Codeberg, Forgejo, and Gitea
+
+These three providers use the Forgejo/Gitea v1 REST API.
+
+```yaml
+provider:
+  type: forgejo
+  url: https://git.example.com
+```
+
+- API URL: `<PREFIX>_API_URL` overrides `provider.url`. Without either, Deltra derives
+  `https://<remote-host>/api/v1` from the configured remote.
+- Repository: `<PREFIX>_REPOSITORY` overrides parsing the remote URL. Use `owner/repository`.
+- `<PREFIX>` is `CODEBERG`, `FORGEJO`, or `GITEA` for both environment variables.
+
+## Tangled
+
+For `release-pr`, set `provider: tangled`, set `TANGLED_HANDLE` to your handle or DID, and store
+`TANGLED_APP_PASSWORD` as a CI secret.
+
+```yaml
+provider:
+  type: tangled
+  remote: origin
+```
+
+- Repository: `TANGLED_REPOSITORY` (`owner/repository`) or the configured remote.
+- Site URL: `TANGLED_URL` overrides `provider.url` (default `https://tangled.org`).
+- API URL: `TANGLED_API_URL` overrides the default `https://api.tangled.org` for `tangled.org`, or
+  the site URL for custom instances.
+- PDS URL: `TANGLED_PDS_URL` overrides `provider.pdsUrl`; otherwise Deltra discovers it from your
+  DID.
+
+Publishing tags with `publish --release` needs only Git push access for tagging; it does not
+require Tangled API credentials.
+
+## Error messages to expect
+
+- `Set <PROVIDER>_TOKEN.` — the token environment variable is missing.
+- `Set <PROVIDER>_REPOSITORY to owner/repository.` — the remote URL could not be parsed.
+- `GitLab ... failed (HTTP ...). Check project permissions.` — authentication or permissions are
+  insufficient for the requested operation.
+
+See [Environment variables](/docs/cli/environment) for a complete reference.

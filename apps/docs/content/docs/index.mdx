@@ -1,0 +1,93 @@
+---
+title: Introduction
+description: Deltra is a release management CLI for JavaScript and TypeScript packages and monorepos.
+---
+
+Deltra turns small Markdown notes into predictable releases. Record what changed, and Deltra
+calculates versions, updates internal dependencies and lockfiles, writes changelogs, opens release
+PRs, and publishes missing package versions to npm.
+
+<Callout type="info" title="Alpha release">
+  Deltra is currently published under the `alpha` tag. Install it with
+  `pnpm add -D @deltra/cli@alpha` and pin the version you test.
+</Callout>
+
+## How it works
+
+Deltra separates the **intent** of a change from the **release operation**:
+
+<Steps>
+  <Step>
+
+### Initialize once
+
+Run `deltra init` at your repository root. Deltra creates `deltra.yaml` with a default package
+group and a `.deltra/` directory for release notes.
+
+  </Step>
+  <Step>
+
+### Record each change
+
+Use `deltra add` or create a Markdown file directly in `.deltra/`. A Deltrafile lists the packages
+that need a release and their SemVer bump.
+
+```md
+---
+"@acme/core": minor
+---
+
+Add CSV export support to `exportTable()`.
+```
+
+  </Step>
+  <Step>
+
+### Preview and apply versions
+
+Inspect the plan with `deltra status`, then apply it with `deltra version`. Deltra updates
+manifests, internal dependency ranges, lockfiles, changelogs, and consumes the notes it used.
+
+```sh
+deltra status
+deltra version --dry-run
+deltra version
+```
+
+  </Step>
+  <Step>
+
+### Publish with confidence
+
+Preview registry changes with `deltra publish --dry-run`, then publish missing versions. Push tags
+and create forge releases when you are ready.
+
+```sh
+deltra publish --dry-run
+deltra publish --github
+```
+
+  </Step>
+</Steps>
+
+In CI, use `deltra release-pr` to review version bumps and changelogs in a pull request before
+publishing.
+
+## Core concepts
+
+| Concept | What it means |
+| --- | --- |
+| **Deltrafiles** | Markdown files in `.deltra/` mapping package names to `patch`, `minor`, or `major` bumps, with a user-facing summary. |
+| **Groups** | Every managed package belongs to a configured group. Groups choose versioning (`independent`, `linked`, `fixed`), prerelease channels, and publishing policy. |
+| **Release plan** | Deltra's calculation of next versions, dependency range edits, consumed notes, and reasons. `status`, `version`, and `release-pr` share the same planner. |
+| **Release PR** | A pull request or merge request containing the same edits as `deltra version`, ready for review before merge. |
+| **Publishing** | Deltra compares local manifests with the registry and only uploads versions that are missing. |
+
+## Where to go next
+
+<Cards>
+  <Card title="Quickstart" description="Run your first release in a single package in about five minutes." href="/docs/quickstart" />
+  <Card title="Configuration" description="Understand deltra.yaml and the options you are most likely to need." href="/docs/guide/configuration" />
+  <Card title="CLI reference" description="Command-by-command API documentation with flags, JSON output, and examples." href="/docs/cli" />
+  <Card title="Advanced use cases" description="Prereleases, snapshots, custom formatters, multiple Git forges, and migration." href="/docs/advanced/prereleases" />
+</Cards>

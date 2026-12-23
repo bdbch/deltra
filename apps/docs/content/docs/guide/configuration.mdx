@@ -1,0 +1,162 @@
+---
+title: Configuration
+description: Configure deltra.yaml, from the minimal setup to advanced group and release policies.
+---
+
+Put `deltra.yaml` in your project or workspace root. The file created by `deltra init` works out of
+the box and versions every package independently:
+
+```yaml
+groups:
+  default:
+    packages: ["**"]
+```
+
+Add only the options you need. Unknown keys and invalid values fail validation with a clear error.
+
+## Common recipes
+
+### Split packages into groups
+
+```yaml
+groups:
+  core:
+    packages: ["@acme/*", "!@acme/playground"]
+    versioning: fixed
+  plugins:
+    packages: ["@acme/plugin-*"]
+    versioning: linked
+    prerelease: beta
+  docs:
+    packages: ["@acme/docs"]
+    versioning: independent
+
+ignore: ["@acme/playground"]
+```
+
+- An unknown exact package name, overlapping groups, or a managed package outside every group fails
+  validation.
+- Prefix a pattern with `!` to exclude it. At least one positive pattern is required.
+
+See [Workspaces and groups](/docs/guide/workspaces) for how `fixed`, `linked`, and `independent`
+change versions.
+
+### Keep versioning enabled without publishing
+
+```yaml
+publish:
+  exclude: ["@acme/playground"]
+```
+
+Excluded packages still receive versions and changelogs, but are never published or tagged. Use
+`ignore` instead to remove a package from Deltra completely.
+
+### Share one configuration across groups
+
+```yaml
+prerelease: beta
+dependencyUpdates: always
+publish:
+  tool: npm
+  tag: next
+releases:
+  groupTag: "{group}@{version}"
+  makeLatest: false
+groups:
+  core:
+    packages: ["@acme/core"]
+    versioning: fixed
+    releases:
+      tag: "v{version}"
+      makeLatest: true
+  stable-plugin:
+    packages: ["@acme/stable-plugin"]
+    prerelease: null # stay stable while the project defaults to beta
+```
+
+Group values override top-level values. Set `prerelease: null` to keep a group stable when a
+project-wide channel is configured.
+
+### Use one release PR per target
+
+```yaml
+releasePr:
+  mode: per-target
+```
+
+`per-target` maintains one branch (`deltra/release/<target>`) and one pull request per affected
+group or standalone package.
+
+### Use a custom formatter
+
+```yaml
+formatter: ./release-notes.mjs
+```
+
+See [Changelogs and custom formatters](/docs/advanced/changelogs). Formatter modules only run with
+`--allow-formatter`.
+
+## Project options
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `prerelease` | `null` | Prerelease channel such as `alpha` or `beta`. Set `null` for stable releases. |
+| `dependencyUpdates` | `out-of-range` | `out-of-range` bumps dependents only when a range breaks. `always` bumps dependents on any internal release. |
+| `includeRoot` | auto | Include or exclude the workspace root package. By default, a named, non-private root is included. |
+| `ignore` | `[]` | Package names or globs removed from Deltra completely. Managed packages cannot use `workspace:` to depend on ignored packages. |
+| `changedFilePatterns` | all files | Relative globs counted by `check --since` and `add --since`. Negations (`!`) win. |
+| `formatter` | built-in | Path or module specifier for a [custom changelog and release PR formatter](/docs/advanced/changelogs). |
+| `provider` | `github` | Provider name (`github`, `codeberg`, `forgejo`, `gitea`, `tangled`, `gitlab`) or object `{ type, url?, remote?, pdsUrl? }`. See [Git forge providers](/docs/advanced/providers). |
+| `groups` | required | At least one package group. Deltra requires every managed package to belong to a group, even in a single-package repository. |
+
+## Groups (`groups.<name>`)
+
+Each package can belong to at most one group. Group values override top-level project values.
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `packages` | required | Package names or globs in the group. Must include at least one positive pattern. |
+| `versioning` | `independent` | `independent`, `linked`, or `fixed`. |
+| `prerelease` | project default | Channel for this group. Set `null` to keep the group stable when a global channel is set. |
+| `dependencyUpdates` | project default | `out-of-range` or `always`. |
+| `publish.tag` | project default | Registry dist-tag for this group. |
+| `releases.tag` | `releases.groupTag` | Git tag template for this group's forge release. Must include `{version}`. |
+| `releases.makeLatest` | `releases.makeLatest` | `true`, `false`, or `"legacy"`. Always `"false"` for prereleases. |
+
+## Publishing (`publish`)
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `publish.tool` | workspace manager | Set `npm` to pack with pnpm, Yarn, or Bun (resolving `workspace:` and `catalog:` ranges) and upload with `npm`. Recommended for npm OIDC trusted publishing in monorepos. |
+| `publish.tag` | `latest` or channel | Default npm dist-tag for all packages. |
+| `publish.provenance` | unset | `true` or `false`. Package `publishConfig.provenance` overrides it. Explicit `true` requires `npm` or `pnpm`. |
+| `publish.exclude` | `[]` | Package names or globs that still receive versions and changelogs, but never publish or get tags. |
+
+## Release PRs (`releasePr`)
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `releasePr.mode` | `single` | `single` opens one PR (`deltra/release`). `per-target` opens one branch and PR per affected group or standalone package. |
+
+## Releases (`releases`)
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `releases.strategy` | `group` | `none`, `package`, `group`, or `project`. `group` creates one release per group; `package` creates one per package; `project` creates one shared release tag and release. Defaults to `group` when groups exist. |
+| `releases.tag` | `v{version}` or `{name}@{version}` | Package tag template. Must include `{version}` (and `{name}` in a monorepo). |
+| `releases.groupTag` | hash tag | Default group tag template, such as `{group}@{version}`. Must include `{version}`. Requires `fixed` or `linked` versioning. |
+| `releases.makeLatest` | `false` | Marks forge releases as latest (`true`, `false`, or `"legacy"`). Always `"false"` for prereleases. |
+
+## Editor autocomplete
+
+Generate a JSON Schema for `deltra.yaml`:
+
+```sh
+deltra check --schema > deltra.schema.json
+```
+
+Add this comment to the top of `deltra.yaml`:
+
+```yaml
+# yaml-language-server: $schema=./deltra.schema.json
+```

@@ -1,0 +1,118 @@
+---
+title: Changelogs and custom formatters
+description: Control package changelogs, root changelogs, and release PR bodies with a typed formatter API.
+---
+
+`deltra version` adds a section to each released package's `CHANGELOG.md`. A monorepo also gets one
+root entry dated in UTC. If the root is itself a package, its release appears in the shared entry.
+
+Write notes for the person upgrading. For a breaking change, show the replacement:
+
+```md
+---
+"@acme/editor": major
+---
+
+Replace `getText()` with `toText()`. The new method preserves line breaks.
+```
+
+## Customize changelogs and release PRs
+
+Set `formatter` in `deltra.yaml` to a relative path or an installed module specifier:
+
+```yaml
+formatter: ./release-notes.mjs
+groups:
+  default:
+    packages: ["**"]
+```
+
+Create `release-notes.mjs` next to `deltra.yaml`:
+
+```js
+export default {
+  formatRoot({ releases }) {
+    return releases.map((item) => `- ${item.name}@${item.newVersion}`).join('\n');
+  },
+};
+```
+
+For type checking, import `defineFormatter` from `@deltra/cli/formatter`:
+
+```ts
+import { defineFormatter } from '@deltra/cli/formatter';
+
+export default defineFormatter({
+  formatPackage({ release }) {
+    return `### ${release.name}@${release.newVersion}`;
+  },
+});
+```
+
+Deltra supplies headings, dates, and file paths; each formatter method returns a **non-empty
+Markdown string synchronously**. Omit a method to keep the built-in output for that target.
+
+## Formatter methods
+
+### `formatRoot({ schemaVersion, date, releases })`
+
+Receives all releases for the root `CHANGELOG.md` in a monorepo. Return the Markdown entry body;
+Deltra adds the dated heading to the root changelog.
+
+### `formatPackage({ schemaVersion, date, releases, release })`
+
+Receives the current package's release. Deltra adds the version heading to that package's
+`CHANGELOG.md`. The built-in release PR body also uses this output.
+
+### `formatReleasePr(context)`
+
+Returns the full Markdown body for `deltra release-pr`. The context contains:
+
+| Field | Description |
+| --- | --- |
+| `schemaVersion` | Currently `1`. |
+| `date` | UTC date string. |
+| `monorepo` | Whether the project is a monorepo. |
+| `base` | Base branch of the PR. |
+| `branch` | Release branch. |
+| `target` | Optional `{ kind, name }` for scoped or per-target PRs. |
+| `releases` | Release items with `name`, `oldVersion`, `newVersion`, `reasons`, `entries`, `updates`, plus `channel`, `publishable`, `group`, and rendered `changelog`. |
+| `edits` | Dependency range edits applied in the plan. |
+| `consumed` | Deltrafiles that will be removed. |
+| `partial` | Multi-package Deltrafiles that will be trimmed instead of deleted. |
+
+Example:
+
+```js
+export default {
+  formatReleasePr({ releases }) {
+    return releases
+      .map(
+        (release) =>
+          `## ${release.name} ${release.oldVersion} -> ${release.newVersion}\n\n${release.changelog}`,
+      )
+      .join('\n\n');
+  },
+};
+```
+
+Each release includes `name`, `oldVersion`, `newVersion`, `entries`, `updates`, and `reasons`. A
+dependency-only release may have no entries.
+
+## Run trusted code
+
+A formatter module runs with your process permissions, including access to the environment and
+filesystem. Review the formatter and its dependencies first. Never enable an unreviewed formatter in
+a job with secrets.
+
+```sh
+deltra version --allow-formatter
+deltra release-pr --allow-formatter
+```
+
+`version` and `release-pr` refuse to load a configured formatter without `--allow-formatter`. Dry
+runs skip the module even when the flag is passed. To inspect rendered changelogs, run `version` on
+a disposable branch. To preview the built-in release PR body, run `release-pr --dry-run --json`.
+
+TypeScript formatters work under Bun or a Node.js runtime that supports the syntax you use. When
+running the standalone binary, Deltra bundles project imports with Bun before loading the module.

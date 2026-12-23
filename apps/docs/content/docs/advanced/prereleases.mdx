@@ -1,0 +1,91 @@
+---
+title: Prereleases and snapshots
+description: Run alpha/beta channels alongside stable releases and test pull requests with disposable snapshot builds.
+---
+
+Deltra supports granular prerelease channels per project or per group, plus disposable snapshot
+builds for testing pull requests before merging.
+
+## Run a prerelease channel
+
+Set `prerelease: beta` on a group or at the top level. Add a note for a package at `1.2.3` and run
+`deltra version`.
+
+```yaml
+prerelease: beta
+groups:
+  default:
+    packages: ["**"]
+```
+
+| Next action | Version after `deltra version` |
+| --- | --- |
+| Apply the minor note | `1.3.0-beta.0` |
+| Add a patch note | `1.3.0-beta.1` |
+| Switch to `prerelease: rc` | `1.3.0-rc.0` |
+| Set `prerelease: null` | `1.3.0` |
+
+- A new channel starts at zero.
+- Returning to a previous channel for the same target resumes its counter.
+- Switching channels and finalizing a stable release need no new note.
+- A group can override a global channel with `null` to stay stable.
+
+Commit `.deltra/prerelease.json` with the manifests whenever it changes. It records the target
+version, counters, and notes needed to build the stable changelog. Do not edit or delete it
+manually.
+
+## Working with prerelease state
+
+If a merge restores a note that is already listed in prerelease state, remove the duplicate. For a
+different change, use a new filename rather than reusing the old one.
+
+If Deltra reports stale or invalid state, restore the matching manifests and `.deltra/prerelease.json`
+from the same commit before retrying.
+
+## Mixed stable and prerelease groups
+
+```yaml
+prerelease: beta
+groups:
+  core:
+    packages: ["@acme/core"]
+    versioning: fixed
+    prerelease: null
+  plugins:
+    packages: ["@acme/plugin-*"]
+    versioning: linked
+    prerelease: alpha
+```
+
+In this workspace, `core` stays stable while `plugins` releases on `alpha` and other unmatched
+packages use the project default `beta`.
+
+## Snapshot builds for pull requests
+
+The `snapshot` channel and its dotted subchannels are reserved. Use a disposable checkout with
+stable versions and at least one pending note. Choose a unique label that starts with a letter and
+uses letters, numbers, and hyphens.
+
+```sh
+deltra version --snapshot pr-42-abc123 --dry-run
+deltra version --snapshot pr-42-abc123
+deltra publish --snapshot pr-42-abc123 --dry-run --json
+```
+
+A minor change to `1.2.3` becomes `1.3.0-snapshot.pr-42-abc123.0`. Deltra updates manifests and
+the existing lockfile, but leaves notes, history, and changelogs untouched.
+
+Publishing rules for snapshots:
+
+- Review the package list before running `deltra publish --snapshot pr-42-abc123`.
+- The label check stops the command if the expected snapshot is missing.
+- While snapshot versions are present, only those packages publish.
+- The default dist-tag is `snapshot`.
+- Git tags and forge releases are disabled.
+
+Discard the disposable checkout afterward, and use a fresh checkout for the next snapshot run.
+
+<Callout title="Need different catalog ranges?">
+  If a prerelease package needs a new catalog range while a stable package still needs the old one,
+  put them in separate named catalogs. See [Workspaces and groups](/docs/guide/workspaces#catalogs).
+</Callout>

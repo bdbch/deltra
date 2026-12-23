@@ -1,0 +1,87 @@
+---
+title: CLI overview
+description: Commands, global flags, exit codes, and shared conventions for the deltra CLI.
+---
+
+Deltra is a single command-line tool with subcommands. Run it from your project or workspace root.
+
+```sh
+deltra <command> [options]
+```
+
+Running `deltra` without a command, or with `--help`, prints the command list. Run
+`deltra <command> --help` for the flags of one command.
+
+## Commands
+
+| Command | Purpose | `--dry-run` |
+| --- | --- | --- |
+| [`deltra init`](/docs/cli/init) | Create missing `deltra.yaml` and `.deltra/`. | Yes |
+| [`deltra add`](/docs/cli/add) | Record one release in a Markdown Deltrafile. | Yes |
+| [`deltra check`](/docs/cli/check) | Validate configuration, packages, notes, and the release plan. | Read-only |
+| [`deltra status`](/docs/cli/status) | Preview proposed versions, reasons, and dependency edits. | Read-only |
+| [`deltra version`](/docs/cli/version) | Apply versions, changelogs, dependency edits, and consume notes. | Yes |
+| [`deltra release-pr`](/docs/cli/release-pr) | Create or update a release PR or merge request. | Yes |
+| [`deltra publish`](/docs/cli/publish) | Publish missing versions, tags, and forge releases. | Yes |
+| [`deltra migrate`](/docs/cli/migrate) | Import pending notes and settings from Changesets or Bumpy. | Yes |
+
+## Global flags
+
+These flags are accepted by every subcommand:
+
+| Flag | Type | Description |
+| --- | --- | --- |
+| `--json` | boolean | Print one JSON object to stdout instead of human-readable output. |
+| `--verbose` | boolean | Print extra diagnostic JSON to stderr in human-readable mode. Ignored with `--json`. |
+| `--no-color` | boolean | Disable ANSI color output by setting `NO_COLOR=1`. |
+| `--help` | boolean | Show help for the command. |
+| `--version` | boolean | Show the CLI version (top-level command). |
+
+Additional global behavior:
+
+- Unknown flags, duplicate options, and invalid values fail the command with exit code `1`.
+- Commands run against the current working directory; there is no `--cwd` flag.
+- Warnings are printed to stderr in human-readable mode and included in the `warnings` array in
+  `--json` mode when present.
+
+## Output and exit codes
+
+- **Exit code `0`** — the command succeeded.
+- **Exit code `1`** — validation, configuration, provider, registry, or filesystem error.
+
+In human-readable mode, normal output goes to stdout and errors go to stderr. In `--json` mode,
+success and error responses both go to stdout as one JSON object. See
+[JSON output](/docs/cli/json-output) for the response envelope.
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "check",
+  "valid": true
+}
+```
+
+## Dry-run rules
+
+Commands that write support `--dry-run`:
+
+| Command | What `--dry-run` skips or still reads |
+| --- | --- |
+| `init` | Reads and validates the project; creates no files. |
+| `add` | Reads the project and existing notes; creates no file. Returns the path and content. |
+| `version` | Computes the full plan and paths; skips file writes, lockfile generation, and custom formatters. |
+| `release-pr` | Computes branch, title, paths, and body; does not push, call the provider API, or run custom formatters. |
+| `publish` | Still queries the registry and, when tags/releases are requested, remote Git tags. Does not upload, push, or create releases. |
+| `migrate` | Computes imported files and config; writes nothing. |
+
+<Callout type="warn" title="Dry runs are not offline">
+  `publish --dry-run` contacts the npm registry and may contact the Git remote for tags.
+  It does not verify registry write permissions.
+</Callout>
+
+## Working directory requirements
+
+- `init`, `add`, `check`, `status`, `version`, `release-pr`, `publish`, and `migrate` expect a
+  JavaScript/TypeScript project with `package.json` (or `pnpm-workspace.yaml` for pnpm workspaces).
+- `release-pr` requires a clean repository root and a Git author for the release commit.
+- `publish --release` and `publish --git-tags` require committed version changes.

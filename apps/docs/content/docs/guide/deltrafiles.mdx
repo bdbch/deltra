@@ -1,0 +1,127 @@
+---
+title: Record changes with Deltrafiles
+description: Write release notes as Markdown files in .deltra and choose the right SemVer bump.
+---
+
+A **Deltrafile** is a Markdown file in `.deltra/` that connects a user-facing change to one or more
+packages and their SemVer bump. Deltra consumes one Deltrafile per release.
+
+## File format
+
+```md
+---
+"@acme/core": minor
+"@acme/web": patch
+---
+
+Add CSV export support to `exportTable()` and wire the download action in the web toolbar.
+```
+
+Rules:
+
+1. Place files directly inside `.deltra/` with a `.md` extension.
+2. Start with YAML frontmatter between two `---` lines, followed by a blank line and a summary.
+3. Always quote scoped package names (`"@acme/core": minor`); an unquoted `@` is invalid YAML.
+4. Bump values must be `patch`, `minor`, or `major`.
+5. Every package name must match a managed, non-ignored package exactly.
+6. A file that lists packages must have a non-empty summary.
+
+Only list packages that changed directly. Deltra calculates dependency propagation and group
+versioning automatically — see [Workspaces and groups](/docs/guide/workspaces).
+
+## Pick the right bump
+
+| Bump | Use for |
+| --- | --- |
+| `patch` | Bug fixes, performance fixes, or small adjustments with no new API surface. |
+| `minor` | New backwards-compatible features, options, or exports. |
+| `major` | Breaking changes to public APIs, config, CLI behavior, or minimum runtime requirements. |
+
+Write summaries for someone upgrading, because Deltra copies them into `CHANGELOG.md` and release
+PR bodies.
+
+- Describe user-facing impact, not internal implementation details or file names.
+- Use concise Markdown: plain sentences, bullet lists, and inline code for symbols or options.
+- Avoid top-level headings (`#`, `##`); Deltra provides package and version headings.
+- For breaking changes, state what changed and show the replacement or migration step.
+
+```md
+---
+"@acme/editor": major
+---
+
+Replace `getText()` with `toText()`. The new method preserves line breaks.
+```
+
+## Create notes with the CLI
+
+Interactive mode asks for packages, a bump, and a summary when stdin is a TTY and `CI` is not set:
+
+```sh
+deltra add
+```
+
+In scripts and CI, pass the required options explicitly:
+
+```sh
+deltra add --bump patch --summary "Fix cursor placement after undo."
+deltra add --package @acme/core,@acme/web --bump minor --summary "Support CSV imports."
+deltra add --group editor --bump patch --summary "Fix cursor placement after undo."
+deltra add --since origin/main --bump patch --summary "Refresh type declarations."
+```
+
+- `--package` selects one or more packages by exact name.
+- `--group` selects every package in a configured group.
+- `--since <ref>` preselects packages changed since a Git ref (including uncommitted files).
+- In a single-package project, the package is selected automatically.
+- `--dry-run` prints the file path and content without writing it.
+
+Deltra writes the file with a slug derived from the summary plus a short unique suffix, so parallel
+branches rarely collide.
+
+## Record a change without a release
+
+Use an empty frontmatter block to record a change that needs no version bump, such as tests, docs,
+or CI updates:
+
+```md
+---
+---
+
+Update test fixtures only.
+```
+
+A **newly added** empty Deltrafile waives `deltra check --since <ref>` coverage for the entire
+diff. It still goes through validation and leaves other pending releases intact.
+
+## Require notes in pull requests
+
+`deltra check --since <ref>` verifies that every changed package is covered by a new or edited
+Deltrafile. Local edits and untracked files count. Files under `.deltra/` and `deltra.yaml` do not
+count as package changes.
+
+```sh
+deltra check --since origin/main
+```
+
+Use plain `deltra check` on release PRs, because `deltra version` removes the notes it consumed.
+See [CI and automation](/docs/guide/ci) for a workflow and [CLI check](/docs/cli/check) for details.
+
+## Scoped releases and partial notes
+
+When a repository uses per-target release PRs or scoped releases (`--group`, `--package`),
+separate unrelated changes into separate Deltrafiles when possible. If one note lists packages from
+different targets, Deltra trims the note for a scoped run and leaves the remaining entries in place
+(`Partial deltrafiles` in the plan and output).
+
+## Write Deltrafiles directly
+
+You do not need to run `deltra add` to create a note. Any editor or coding agent can write a
+Markdown file directly. Install the [Agent Skill](/docs/installation#agent-skill) for instructions
+targeted at coding agents, and verify the result without changing files:
+
+```sh
+deltra check
+deltra status
+deltra version --dry-run
+```

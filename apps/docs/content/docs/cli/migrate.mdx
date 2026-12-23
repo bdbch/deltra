@@ -1,0 +1,73 @@
+---
+title: deltra migrate
+description: Import pending notes and configuration from Changesets or Bumpy.
+---
+
+```sh
+deltra migrate [--from changesets | bumpy] [--dry-run]
+```
+
+Imports pending Changesets or Bumpy Markdown notes into `.deltra/` and converts supported
+configuration into `deltra.yaml`.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--from` | string | auto | Source tool: `changesets` or `bumpy`. |
+| `--dry-run` | boolean | `false` | Preview imported files and configuration without writing. |
+
+Global options: [`--json`](/docs/cli#global-flags), `--verbose`, `--no-color`, `--help`.
+
+## Behavior
+
+- Looks for `.changeset/` and `.bumpy/` directories in the project root.
+- If both exist, `--from` is required in non-interactive mode; in a TTY (without `CI` or `--json`),
+  Deltra prompts for the source.
+- Converts `fixed`, `linked`, and `ignore` from `.changeset/config.json` or
+  `.bumpy/_config.json` into groups and project settings. Remaining packages go into an
+  independent group.
+- Copies pending Markdown notes, prefixing filenames with `changeset-` or `bumpy-` to avoid
+  collisions. Empty notes are copied.
+- Writes an import receipt (`.deltra/changeset-imports.json` or `.deltra/bumpy-imports.json`) keyed
+  by source filename and content hash to prevent duplicate imports after notes are consumed.
+- Leaves original source files untouched.
+- Keeps an existing `deltra.yaml` and reports it in warnings unless the generated config matches.
+- Blocks the import on nested directories, `pre.json`, unknown packages, invalid notes, or import
+  conflicts.
+- Carries over `changedFilePatterns`. Bumpy publishing settings (`skipNpmPublish`, `publishCommand`)
+  need manual handling; add affected packages to `publish.exclude` before importing.
+- Maps Bumpy `updateInternalDependencies: patch` to `dependencyUpdates: always` with a warning to
+  review peer and optional updates.
+
+Run `deltra migrate --dry-run --json` first and review `config`, `paths`, and `warnings`.
+
+## JSON response
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "migrate",
+  "dryRun": false,
+  "source": ".changeset",
+  "imported": 2,
+  "paths": [
+    "deltra.yaml",
+    ".deltra/changeset-feature-a1b2c3d4.md",
+    ".deltra/changeset-imports.json"
+  ],
+  "config": "groups:\n  independent-1:\n    packages:\n      - \"**\"\n    versioning: independent\n"
+}
+```
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `dryRun` | boolean | Whether this was a preview. |
+| `source` | string | Source directory (`.changeset` or `.bumpy`). |
+| `imported` | number | Number of notes copied (or that would be copied). |
+| `paths` | string[] | Files that were or would be written. |
+| `config` | string | Generated YAML, present only when `deltra.yaml` would be newly created. |
+| `warnings` | string[] | Optional conversion and project warnings. |
+
+On failure, the standard [error object](/docs/cli/json-output#errors) is returned with exit code
+`1`.

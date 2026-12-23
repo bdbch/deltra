@@ -1,0 +1,122 @@
+---
+title: Quickstart
+description: Run your first Deltra release end to end in a local project.
+---
+
+This walkthrough releases a single package at version `1.2.3`. Run every command from your project
+root. Every managed package needs a `name` and a valid SemVer `version` in `package.json`.
+
+If you are moving from Changesets or Bumpy, [migrate your notes](/docs/advanced/migration) before
+running `deltra init`.
+
+<Steps>
+  <Step>
+
+### Install Deltra
+
+```sh
+pnpm add -D @deltra/cli@alpha
+```
+
+  </Step>
+  <Step>
+
+### Initialize the repository
+
+```sh
+deltra init
+```
+
+This creates `deltra.yaml` with a default group and an empty `.deltra/` directory. Existing files
+are never overwritten. See [Initialize a project](/docs/guide/init).
+
+  </Step>
+  <Step>
+
+### Record a change
+
+```sh
+deltra add --bump patch --summary "Fix a crash when the input is empty."
+```
+
+Deltra creates a Deltrafile such as `.deltra/fix-a-crash-when-the-input-is-empty-a1b2c3d4.md`.
+Commit `deltra.yaml` and the new file with your code.
+
+Validate and preview the plan:
+
+```sh
+deltra check
+deltra status
+```
+
+`deltra status` prints `1.2.3 -> 1.2.4`. The manifest is still at `1.2.3`.
+
+  </Step>
+  <Step>
+
+### Apply versions and changelogs
+
+Start from a clean working tree so the release diff stays separate from feature work:
+
+```sh
+deltra version --dry-run
+deltra version
+deltra status
+```
+
+Deltra updates `package.json`, `CHANGELOG.md`, and your lockfile, then deletes the consumed note.
+Review the diff and commit everything, including changes under `.deltra/`. The final
+`deltra status` prints `No pending releases.`
+
+  </Step>
+  <Step>
+
+### Publish
+
+Nothing has been uploaded yet. Build your packages, then preview publishing:
+
+```sh
+deltra publish --dry-run --json
+deltra publish
+```
+
+For tags and forge releases, run `deltra publish --github` (or `--release`). See
+[Publishing](/docs/guide/publishing).
+
+  </Step>
+</Steps>
+
+## Working in a monorepo
+
+All packages still need to belong to a configured group. `deltra init` creates one `default` group
+matching `["**"]`. Split packages into groups when they should share a version policy or
+prerelease channel.
+
+Record a note for multiple packages in one file, or pass flags to `deltra add`:
+
+```md
+---
+"@acme/core": minor
+"@acme/web": patch
+---
+
+Allow empty input when creating a document.
+```
+
+```sh
+deltra add --package @acme/core,@acme/web --bump minor --summary "Support CSV imports."
+deltra add --group editor --bump patch --summary "Fix cursor placement after undo."
+```
+
+Read [Workspaces and groups](/docs/guide/workspaces) for fixed, linked, and independent versioning.
+
+## Use release PRs in CI
+
+Instead of running `deltra version` locally, CI can propose the same edits in a pull request:
+
+```sh
+deltra release-pr
+```
+
+Review and merge the release PR, then run `deltra publish` on the merged commit. A complete
+workflow is in [CI and automation](/docs/guide/ci).

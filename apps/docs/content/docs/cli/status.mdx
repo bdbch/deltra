@@ -1,0 +1,103 @@
+---
+title: deltra status
+description: Preview proposed versions, reasons, and dependency edits without writing files.
+---
+
+```sh
+deltra status [--group <name> | --package <name>]
+```
+
+Prints the release plan: version transitions, included note summaries, reasons, dependency range
+edits, and Deltrafiles that would be consumed or trimmed. Never modifies files.
+
+## Options
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--group` | string | unset | Scope the plan to one configured release group. |
+| `--package` | string | unset | Scope the plan to one standalone package. |
+
+`--group` and `--package` cannot be combined. If a package belongs to a `fixed` or `linked` group,
+`--package` fails; use `--group <name>` instead.
+
+Global options: [`--json`](/docs/cli#global-flags), `--verbose`, `--no-color`, `--help`.
+
+## Human-readable output
+
+For each release, Deltra prints:
+
+```text
+@acme/core 1.2.3 -> 1.3.0
+  Add CSV export support to exportTable().
+  add-csv-export-a1b2c3d4.md (minor), fixed group core
+```
+
+Dependency edits follow:
+
+```text
+@acme/web dependencies.@acme/core ^1.2.0 -> ^1.3.0
+```
+
+Finally, consumed and partially trimmed notes are listed. If nothing would release, it prints
+`No pending releases.`
+
+## Examples
+
+```sh
+deltra status
+deltra status --group core
+deltra status --package @acme/web
+deltra status --json
+```
+
+## JSON response
+
+`status` returns the plan object plus an optional `target` when scoped:
+
+```json
+{
+  "schemaVersion": 1,
+  "command": "status",
+  "releases": [
+    {
+      "name": "@acme/core",
+      "oldVersion": "1.2.3",
+      "newVersion": "1.3.0",
+      "reasons": ["add-csv-export-a1b2c3d4.md (minor)", "fixed group core"],
+      "entries": [
+        {
+          "id": "add-csv-export-a1b2c3d4.md",
+          "summary": "Add CSV export support to exportTable().",
+          "type": "minor"
+        }
+      ],
+      "updates": []
+    }
+  ],
+  "edits": [],
+  "consumed": ["add-csv-export-a1b2c3d4.md"],
+  "partial": [],
+  "state": {
+    "schemaVersion": 1,
+    "packages": {}
+  },
+  "target": {
+    "kind": "group",
+    "name": "core"
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `releases` | Planned releases with `name`, `oldVersion`, `newVersion`, `reasons`, `entries`, and `updates`. |
+| `entries` | Included note items with `id`, `summary`, and bump `type`. |
+| `updates` | In-package dependency range updates for this release. |
+| `edits` | `{ name, updates }` records for manifests whose ranges change. |
+| `consumed` | Note filenames that would be removed. |
+| `partial` | Note filenames that would be trimmed because only some entries belong to the scope. |
+| `state` | Next prerelease state (machine-managed, committed as `.deltra/prerelease.json`). |
+| `target` | Present only for scoped runs: `{ kind: "group" \| "package", name }`. |
+
+On failure, the standard [error object](/docs/cli/json-output#errors) is returned with exit code
+`1`.

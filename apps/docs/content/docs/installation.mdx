@@ -1,0 +1,75 @@
+---
+title: Installation
+description: Install Deltra with your package manager or use a standalone binary.
+---
+
+Deltra runs on **Node.js 22 or later**, on **Bun**, or as a standalone binary.
+
+## Install in your project
+
+Install `@deltra/cli` as a development dependency at the repository root.
+
+<Tabs items={['pnpm', 'npm', 'yarn', 'bun']}>
+  <Tab>
+
+```sh
+pnpm add -D @deltra/cli@alpha
+```
+
+  </Tab>
+  <Tab>
+
+```sh
+npm install -D @deltra/cli@alpha
+```
+
+  </Tab>
+  <Tab>
+
+```sh
+yarn add -D @deltra/cli@alpha
+```
+
+  </Tab>
+  <Tab>
+
+```sh
+bun add -d @deltra/cli@alpha
+```
+
+  </Tab>
+</Tabs>
+
+Run Deltra through your package manager, for example `pnpm deltra status`, `npx --no-install deltra status`,
+or a `package.json` script.
+
+## Standalone binary
+
+Download the archive for your platform from
+[GitHub Releases](https://github.com/bdbch/deltra/releases), extract `deltra`, and add it to your
+`PATH`. The standalone binary bundles its runtime and does not require Node.js or Bun.
+
+## Verify the installation
+
+```sh
+deltra --version
+deltra --help
+```
+
+## Requirements
+
+- **Git** for branch comparisons (`--since`), tags, and release PRs.
+- **Your project's package manager** for lockfile updates and workspace packing.
+- **npm** for registry lookups, dist-tag repairs, and uploads when `publish.tool: npm` is set.
+  Use npm `>= 11.5.1` for OIDC trusted publishing.
+
+## Agent Skill
+
+Install the Deltra Agent Skill so coding agents can write Deltrafiles directly, choose SemVer
+bumps, and verify plans with `--dry-run`:
+
+```sh
+npx skills add bdbch/deltra
+```
+
+Next: [run your first release](/docs/quickstart) or read [the guide](/docs/guide/init).

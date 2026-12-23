@@ -1,0 +1,16 @@
+{
+  "title": "CLI Reference",
+  "pages": [
+    "index",
+    "init",
+    "add",
+    "check",
+    "status",
+    "version",
+    "release-pr",
+    "publish",
+    "migrate",
+    "json-output",
+    "environment"
+  ]
+}

@@ -1,0 +1,111 @@
+---
+title: Review and apply versions
+description: Verify notes, inspect release plans, and apply version bumps, changelogs, and lockfile updates.
+---
+
+Deltra splits planning from writing. `check` validates inputs, `status` explains the proposed
+release, and `version` applies the same plan to your working tree.
+
+## Validate: `deltra check`
+
+```sh
+deltra check
+```
+
+`deltra check` validates `deltra.yaml`, package manifests, Deltrafiles, prerelease state, and the
+release plan. It does not modify files.
+
+On a feature branch, use `--since` to require a note for every changed package:
+
+```sh
+deltra check --since origin/main
+```
+
+## Preview: `deltra status`
+
+```sh
+deltra status
+deltra status --group core
+deltra status --package @acme/core
+```
+
+`status` prints each planned release as `oldVersion -> newVersion`, the first line of each
+included note summary, and the reason for the bump. It also lists dependency range edits and the
+Deltrafiles that will be consumed or partially trimmed.
+
+If there is nothing to do, it prints `No pending releases.`
+
+Scoped previews:
+
+- `--group <name>` limits the plan to one configured group.
+- `--package <name>` limits the plan to one standalone package. If the package belongs to a
+  `fixed` or `linked` group, use `--group` instead.
+- You cannot combine `--group` and `--package`.
+
+## Preview file edits: `deltra version --dry-run`
+
+```sh
+deltra version --dry-run
+deltra version --dry-run --json
+```
+
+`--dry-run` calculates versions and paths without changing files. It skips custom formatter modules
+and lockfile generation. The JSON response includes `paths` — the files that a real run would
+change.
+
+## Apply: `deltra version`
+
+Start from a clean working tree so the release diff stays separate from feature work.
+
+```sh
+deltra version
+```
+
+Depending on the plan, Deltra updates:
+
+- `package.json` versions for released packages
+- internal dependency ranges and catalog entries
+- your lockfile
+- per-package `CHANGELOG.md` files and, in a monorepo, the root `CHANGELOG.md`
+- `.deltra/prerelease.json` when channels are active
+- deletes consumed Deltrafiles, or trims entries left for other targets
+
+Review the diff and commit everything, including changes under `.deltra/`, before publishing or
+tagging.
+
+## Scoped releases
+
+```sh
+deltra version --group core
+deltra version --package @acme/core
+```
+
+Scoped runs only apply versions and edits for the selected group or standalone package. If a
+Deltrafile lists packages from other targets, Deltra keeps those entries in a trimmed file so they
+can be released later.
+
+## Snapshots
+
+Use `--snapshot <label>` in a disposable stable checkout to create test versions without consuming
+notes or writing changelogs:
+
+```sh
+deltra version --snapshot pr-42-abc123 --dry-run
+deltra version --snapshot pr-42-abc123
+deltra publish --snapshot pr-42-abc123 --dry-run --json
+```
+
+See [Prereleases and snapshots](/docs/advanced/prereleases) for the full workflow.
+
+## Automate decisions
+
+Every command that supports `--json` writes one JSON object to stdout and exits with code `0` on
+success or `1` on failure. Use it to decide whether a release PR has work to do:
+
+```sh
+deltra status --json
+deltra version --dry-run --json
+```
+
+Inspect `releases` for version changes, `edits` for dependency edits, `consumed` and `partial` for
+processed notes, and `paths` for files that would change. See [JSON output](/docs/cli/json-output).
